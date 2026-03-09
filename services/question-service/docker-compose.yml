@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  question-service:
+    build: .
+    container_name: padhai-question-service
+    ports:
+      - "8004:8004"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:root@postgres:5432/padhai_app_db
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - REDIS_URL=redis://redis:6379/2
+      - AI_ORCHESTRATION_SERVICE_URL=http://ai-orchestration-service:8005
+    depends_on:
+      - postgres
+      - rabbitmq
+      - redis
+    restart: unless-stopped
+
+  session-service:
+    image: padhai-session-service:latest
+    ports:
+      - "8002:8002"
+
+  reading-progress-service:
+    image: padhai-reading-progress:latest
+    ports:
+      - "8003:8003"
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: padhai_app_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:

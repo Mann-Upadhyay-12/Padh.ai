@@ -1,0 +1,137 @@
+.
+├── a
+├── api-gateway
+│   ├── config
+│   ├── Dockerfile
+│   ├── package.json
+│   ├── package-lock.json
+│   └── src
+│       ├── index.js
+│       ├── middleware
+│       ├── routes
+│       └── utils
+├── build_analytics.log
+├── build_attempt.log
+├── build_auth.log
+├── build.log
+├── build_notification.log
+├── database
+│   ├── analyticsdb.sql
+│   ├── appdb.sql
+│   ├── eventdb.sql
+│   ├── file.txt
+│   ├── init.sql
+│   └── postgre
+│       ├── init.sql
+│       ├── migrations
+│       ├── schemas
+│       └── seeds
+├── docker-compose.yaml
+├── docs
+│   ├── 01_database_setup.md
+│   ├── 02_backend_roadmap.md
+│   ├── 03_project_architecture.md
+│   └── README.md
+├── frontend
+│   ├── code.tar.gz
+│   ├── code.zip
+│   ├── dist
+│   │   ├── assets
+│   │   └── index.html
+│   ├── Dockerfile
+│   ├── index.html
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── postcss.config.js
+│   ├── project_ideation.md
+│   ├── public
+│   ├── src
+│   │   ├── App.tsx
+│   │   ├── assets
+│   │   ├── components
+│   │   ├── hooks
+│   │   ├── lib
+│   │   ├── main.tsx
+│   │   ├── pages
+│   │   ├── pdf.d.ts
+│   │   ├── types
+│   │   ├── utils
+│   │   └── x
+│   ├── tailwind.config.js
+│   ├── tsconfig.json
+│   ├── use-auth.tsx.bak
+│   ├── vite.config.js
+│   └── x
+├── gemini.md
+├── nginx
+│   └── nginx.conf
+├── PROJECT_STATUS_TEMP.md
+├── README.md
+├── run.sh
+├── scripts
+├── services
+│   ├── analytics-service
+│   │   ├── app
+│   │   ├── docker-compose.yml
+│   │   ├── Dockerfile
+│   │   └── requirements.txt
+│   ├── auth-service
+│   │   ├── app
+│   │   ├── Dockerfile
+│   │   ├── prisma
+│   │   └── requirements.txt
+│   ├── document-processing-service
+│   │   ├── app
+│   │   ├── celery_app.py
+│   │   ├── docker-compose.yml
+│   │   ├── Dockerfile
+│   │   ├── Dockerfile.worker
+│   │   ├── requirements.txt
+│   │   ├── storage
+│   │   └── test_document_service.py
+│   ├── event-bus-service
+│   │   ├── app
+│   │   ├── Dockerfile
+│   │   └── requirements.txt
+│   ├── mail-service
+│   │   ├── app
+│   │   ├── Dockerfile
+│   │   └── requirements.txt
+│   ├── notification-service
+│   │   ├── cmd
+│   │   ├── config
+│   │   ├── Dockerfile
+│   │   ├── go.mod
+│   │   ├── go.sum
+│   │   ├── internal
+│   │   └── pkg
+│   ├── pdf-hosting-service
+│   │   ├── cmd
+│   │   ├── config
+│   │   ├── Dockerfile
+│   │   ├── go.mod
+│   │   ├── go.sum
+│   │   ├── internal
+│   │   ├── pdfs
+│   │   └── pkg
+│   ├── question-service
+│   │   ├── app
+│   │   ├── docker-compose.yml
+│   │   ├── Dockerfile
+│   │   └── requirements.txt
+│   ├── reading-progress-service
+│   │   ├── app
+│   │   ├── docker-compose.yml
+│   │   ├── Dockerfile
+│   │   └── requirements.txt
+│   ├── scripts
+│   │   ├── run_all.sh
+│   │   └── run_dev.sh
+│   └── session-service
+│       ├── app
+│       ├── docker-compose.yml
+│       ├── Dockerfile
+│       └── requirements.txt
+└── x
+
+59 directories, 76 files

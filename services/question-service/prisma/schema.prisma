@@ -1,0 +1,963 @@
+generator client {
+  provider             = "prisma-client-py"
+  recursive_type_depth = "5"
+  enable_experimental_decimal = true
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model user {
+  user_id                    String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email                      String    @unique @db.VarChar(255)
+  password_hash              String    @db.VarChar(255)
+  first_name                 String    @db.VarChar(100)
+  last_name                  String    @db.VarChar(100)
+  phone_number               String?   @db.VarChar(20)
+  date_of_birth              DateTime? @db.Date
+  profile_picture_url        String?   @db.VarChar(512)
+  bio                        String?
+  subscription_tier          String?   @default("free") @db.VarChar(50)
+  subscription_expires_at    DateTime? @db.Timestamptz(6)
+  created_at                 DateTime  @default(now()) @db.Timestamptz(6)
+  updated_at                 DateTime? @default(now()) @updatedAt @db.Timestamptz(6)
+  last_login_at              DateTime? @db.Timestamptz(6)
+  account_status             String?   @default("active") @db.VarChar(20)
+  deleted_at                 DateTime? @db.Timestamptz(6)
+  onboarding_completed       Boolean?  @default(false)
+  onboarding_step            String?   @db.VarChar(50)
+  preferences                Json?     @default("{}")
+  timezone                   String?   @default("UTC") @db.VarChar(50)
+  language_preference        String?   @default("en") @db.VarChar(10)
+  monthly_ai_queries         Int?      @default(0)
+  last_query_reset           DateTime? @default(now()) @db.Timestamptz(6)
+  email_verified             Boolean?  @default(false)
+  email_verification_token   String?   @db.VarChar(255)
+  email_verification_expires DateTime? @db.Timestamptz(6)
+  password_reset_token       String?   @db.VarChar(255)
+  password_reset_expires     DateTime? @db.Timestamptz(6)
+  role                       String    @default("student") @db.VarChar(30)
+  college_id                 String?   @db.Uuid
+
+  user_courses user_courses[]
+
+  @@map("users")
+}
+
+model course {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique
+  description String?
+  visibility  String   @default("private")
+  progress    Int      @default(0)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @updatedAt
+
+  topics topic[]
+  users  user_courses[]
+
+  @@map("courses")
+}
+
+model user_courses {
+  user_id   String @db.Uuid
+  course_id String @db.Uuid
+  user      user   @relation(fields: [user_id], references: [user_id])
+  course    course @relation(fields: [course_id], references: [id])
+
+  @@id([user_id, course_id])
+  @@map("user_courses")
+}
+
+model topic {
+  id          String @id @default(uuid()) @db.Uuid
+  name        String
+  orderIndex  Int
+  progress    String @default("not_started")
+  course_id   String @db.Uuid
+  course      course @relation(fields: [course_id], references: [id])
+
+  pdfs    pdf[]
+  notes   note[]
+  summary summary?
+
+  @@map("topics")
+}
+
+model pdf {
+  id       String @id @default(uuid()) @db.Uuid
+  filename String
+  url      String
+  pages    Int
+  topic_id String @db.Uuid
+  topic    topic  @relation(fields: [topic_id], references: [id])
+
+  @@map("pdfs")
+}
+
+model note {
+  id         String   @id @default(uuid()) @db.Uuid
+  content    String
+  type       String   @default("text")
+  created_at DateTime @default(now())
+  topic_id   String   @db.Uuid
+  topic      topic    @relation(fields: [topic_id], references: [id])
+
+  @@map("notes")
+}
+
+model summary {
+  id          String   @id @default(uuid()) @db.Uuid
+  content     String
+  generatedAt DateTime @default(now())
+  topic_id    String   @unique @db.Uuid
+  topic       topic    @relation(fields: [topic_id], references: [id])
+
+  @@map("summaries")
+}
+
+model OAuthConnection {
+  connection_id    String    @id @default(uuid()) @db.Uuid
+  user_id          String @db.Uuid
+  provider         String
+  provider_user_id String
+  access_token     String?
+  refresh_token    String?
+  token_expires_at DateTime?
+  created_at       DateTime  @default(now())
+
+  @@unique([provider, provider_user_id], map: "unique_provider_user")
+  @@map("oauth_connections")
+}
+
+model achievements {
+  achievement_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String    @unique @db.VarChar(100)
+  description    String?
+  icon_url       String?   @db.VarChar(512)
+  category       String?   @db.VarChar(50)
+  points         Int?      @default(0)
+  requirements   Json
+  rarity         String?   @db.VarChar(20)
+  is_active      Boolean?  @default(true)
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model ai_assistance_usage {
+  usage_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String    @db.Uuid
+  assistance_type String    @db.VarChar(50)
+  coins_spent     Int
+  session_id      String?   @db.Uuid
+  document_id     String?   @db.Uuid
+  question_id     String?   @db.Uuid
+  contest_id      String?   @db.Uuid
+  metadata        Json?
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_ai_usage_user")
+}
+
+model ai_feedback {
+  feedback_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id       String    @db.Uuid
+  content_type  String    @db.VarChar(50)
+  rating        Int?
+  feedback_text String?
+  created_at    DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model ai_feedback_chat {
+  feedback_id String @db.Uuid
+  message_id  String @db.Uuid
+
+  @@id([feedback_id, message_id])
+}
+
+model ai_feedback_notes {
+  feedback_id String @db.Uuid
+  note_id     String @db.Uuid
+
+  @@id([feedback_id, note_id])
+}
+
+model ai_feedback_questions {
+  feedback_id String @db.Uuid
+  question_id String @db.Uuid
+
+  @@id([feedback_id, question_id])
+}
+
+model bookmarks {
+  bookmark_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id     String    @db.Uuid
+  document_id String    @db.Uuid
+  section_id  String?   @db.Uuid
+  note        String?
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, document_id], map: "unique_user_bookmark")
+}
+
+model chat_messages {
+  message_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String?   @db.Uuid
+  session_id   String?   @db.Uuid
+  role         String    @db.VarChar(20)
+  message_text String
+  metadata     Json?
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  deleted_at   DateTime? @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model coin_prices {
+  price_id     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  feature_name String    @unique @db.VarChar(100)
+  description  String?
+  coin_cost    Int
+  is_active    Boolean?  @default(true)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at   DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model coin_transactions {
+  transaction_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id          String    @db.Uuid
+  amount           Int
+  transaction_type String    @db.VarChar(50)
+  reference_id     String?   @db.Uuid
+  description      String?
+  balance_after    Int
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id, created_at(sort: Desc)], map: "idx_coin_transactions_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model colleges {
+  college_id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                    String    @db.VarChar(255)
+  slug                    String    @unique @db.VarChar(100)
+  domain                  String?   @unique @db.VarChar(100)
+  logo_url                String?   @db.VarChar(512)
+  address                 String?
+  subscription_plan       String    @default("basic") @db.VarChar(50)
+  subscription_expires_at DateTime? @db.Timestamptz(6)
+  is_active               Boolean?  @default(true)
+  preferences             Json?     @default("{}")
+  created_at              DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at              DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model concept_relationships {
+  relationship_id   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  concept_a         String   @db.Uuid
+  concept_b         String   @db.Uuid
+  relationship_type String   @db.VarChar(50)
+  strength          Decimal? @default(0.5) @db.Decimal(3, 2)
+
+  @@unique([concept_a, concept_b], map: "unique_concept_pair")
+}
+
+model contest_leaderboard {
+  leaderboard_id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contest_id           String    @db.Uuid
+  user_id              String    @db.Uuid
+  total_score          Int?      @default(0)
+  problems_solved      Int?      @default(0)
+  total_time_seconds   Int?      @default(0)
+  penalty_time_seconds Int?      @default(0)
+  rank                 Int?
+  rank_change          Int?
+  coins_earned         Int?      @default(0)
+  coins_claimed        Boolean?  @default(false)
+  last_submission_at   DateTime? @db.Timestamptz(6)
+  updated_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([contest_id, user_id], map: "unique_contest_user_leaderboard")
+  @@index([contest_id, rank], map: "idx_leaderboard_contest_rank")
+  @@index([user_id], map: "idx_leaderboard_user")
+}
+
+model contest_problems {
+  problem_id             String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contest_id             String    @db.Uuid
+  problem_number         Int
+  title                  String    @db.VarChar(255)
+  description            String
+  difficulty             String    @db.VarChar(20)
+  max_score              Int       @default(100)
+  question_type          String    @db.VarChar(50)
+  question_text          String
+  options                Json?
+  correct_answer         String?
+  test_cases             Json?
+  topic_tags             String[]
+  estimated_time_minutes Int?
+  acceptance_rate        Decimal?  @db.Decimal(5, 2)
+  created_at             DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([contest_id, problem_number], map: "unique_contest_problem_number")
+  @@index([contest_id, problem_number], map: "idx_contest_problems_contest")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model contest_registrations {
+  registration_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contest_id      String    @db.Uuid
+  user_id         String    @db.Uuid
+  registered_at   DateTime? @default(now()) @db.Timestamptz(6)
+  status          String?   @default("registered") @db.VarChar(20)
+
+  @@unique([contest_id, user_id], map: "unique_user_contest")
+  @@index([contest_id], map: "idx_registrations_contest")
+  @@index([user_id], map: "idx_registrations_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model contest_submissions {
+  submission_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  contest_id         String    @db.Uuid
+  problem_id         String    @db.Uuid
+  user_id            String    @db.Uuid
+  answer_text        String?
+  answer_data        Json?
+  submitted_at       DateTime? @default(now()) @db.Timestamptz(6)
+  score              Int?      @default(0)
+  max_score          Int
+  is_correct         Boolean?
+  time_taken_seconds Int?
+  grading_status     String?   @default("pending") @db.VarChar(20)
+  graded_at          DateTime? @db.Timestamptz(6)
+  graded_by          String?   @db.Uuid
+  feedback           String?
+  language           String?   @db.VarChar(20)
+  execution_time_ms  Int?
+  memory_used_kb     Int?
+
+  @@index([contest_id, user_id], map: "idx_submissions_contest_user")
+  @@index([problem_id], map: "idx_submissions_problem")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model contests {
+  contest_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  title                 String    @db.VarChar(255)
+  description           String?
+  contest_type          String    @default("regular") @db.VarChar(50)
+  difficulty_level      String?   @db.VarChar(20)
+  start_time            DateTime  @db.Timestamptz(6)
+  end_time              DateTime  @db.Timestamptz(6)
+  duration_minutes      Int
+  max_participants      Int?
+  current_participants  Int?      @default(0)
+  is_public             Boolean?  @default(true)
+  registration_required Boolean?  @default(false)
+  registration_deadline DateTime? @db.Timestamptz(6)
+  first_place_coins     Int?      @default(500)
+  second_place_coins    Int?      @default(300)
+  third_place_coins     Int?      @default(200)
+  participation_coins   Int?      @default(50)
+  reward_distribution   Json?
+  status                String?   @default("upcoming") @db.VarChar(20)
+  subject_id            String?   @db.Uuid
+  grade_id              String?   @db.Uuid
+  created_by            String?   @db.Uuid
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at            DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([status, start_time], map: "idx_contests_status_time")
+}
+
+model document_sections {
+  section_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  document_id       String    @db.Uuid
+  section_number    Int
+  section_title     String?   @db.VarChar(255)
+  content_text      String?
+  parent_section_id String?   @db.Uuid
+  depth_level       Int?      @default(0)
+  page_number       Int?
+  y_position        Float?
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([document_id, section_number], map: "unique_section_per_doc")
+  @@index([document_id], map: "idx_sections_document")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model documents {
+  document_id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                     String?   @db.Uuid
+  created_by_user_id          String?   @db.Uuid
+  title                       String    @db.VarChar(255)
+  source_type                 String    @db.VarChar(50)
+  source_url                  String?   @db.VarChar(512)
+  file_path                   String?   @db.VarChar(512)
+  file_size_bytes             BigInt?
+  file_hash                   String?   @db.VarChar(64)
+  subject_id                  String?   @db.Uuid
+  grade_id                    String?   @db.Uuid
+  language                    String?   @default("en") @db.VarChar(20)
+  processing_status           String?   @default("pending") @db.VarChar(20)
+  is_public                   Boolean?  @default(false)
+  quality_score               Decimal?  @db.Decimal(3, 2)
+  view_count                  Int?      @default(0)
+  bookmark_count              Int?      @default(0)
+  download_count              Int?      @default(0)
+  estimated_read_time_minutes Int?
+  created_at                  DateTime? @default(now()) @db.Timestamptz(6)
+  deleted_at                  DateTime? @db.Timestamptz(6)
+  teacher_session_id          String?   @db.Uuid
+  uploaded_by_role            String?   @default("student") @db.VarChar(20)
+}
+
+model feature_flags {
+  flag_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  flag_name          String    @unique @db.VarChar(100)
+  description        String?
+  is_enabled         Boolean?  @default(false)
+  rollout_percentage Int?      @default(0)
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model generated_notes {
+  note_id     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id  String    @db.Uuid
+  user_id     String?   @db.Uuid
+  document_id String?   @db.Uuid
+  section_id  String?   @db.Uuid
+  title       String?   @db.VarChar(255)
+  content     Json
+  user_edited Boolean?  @default(false)
+  is_shared   Boolean?  @default(false)
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([session_id], map: "idx_notes_session")
+}
+
+model global_leaderboard {
+  user_id               String    @id @db.Uuid
+  total_points          Int?      @default(0)
+  contest_points        Int?      @default(0)
+  quiz_points           Int?      @default(0)
+  study_points          Int?      @default(0)
+  contests_participated Int?      @default(0)
+  contests_won          Int?      @default(0)
+  total_problems_solved Int?      @default(0)
+  global_rank           Int?
+  weekly_rank           Int?
+  monthly_rank          Int?
+  points_convertible    Int?      @default(0)
+  conversion_rate       Int?      @default(10)
+  last_updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([global_rank], map: "idx_global_leaderboard_rank")
+}
+
+model grade_levels {
+  grade_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String    @unique @db.VarChar(50)
+  slug            String    @unique @db.VarChar(50)
+  curriculum_type String    @db.VarChar(50)
+  display_order   Int
+  description     String?
+  age_range       String?   @db.VarChar(20)
+  is_active       Boolean?  @default(true)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model group_members {
+  group_id  String    @db.Uuid
+  user_id   String    @db.Uuid
+  role      String?   @default("member") @db.VarChar(20)
+  joined_at DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@id([group_id, user_id])
+}
+
+model learning_path_sections {
+  path_id    String @db.Uuid
+  section_id String @db.Uuid
+  position   Int
+
+  @@id([path_id, section_id])
+}
+
+model learning_paths {
+  path_id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id               String?   @db.Uuid
+  name                  String    @db.VarChar(255)
+  description           String?
+  completion_percentage Decimal?  @default(0) @db.Decimal(5, 2)
+  is_template           Boolean?  @default(false)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model note_versions {
+  version_id     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  note_id        String    @db.Uuid
+  content        Json
+  version_number Int
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model notification_templates {
+  template_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  template_name    String    @unique @db.VarChar(100)
+  channel          String    @db.VarChar(20)
+  subject_template String?
+  body_template    String
+  variables        Json?
+  is_active        Boolean?  @default(true)
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model notifications {
+  notification_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id         String    @db.Uuid
+  template_id     String?   @db.Uuid
+  channel         String    @db.VarChar(20)
+  status          String?   @default("pending") @db.VarChar(20)
+  subject         String?
+  body            String
+  scheduled_for   DateTime? @db.Timestamptz(6)
+  sent_at         DateTime? @db.Timestamptz(6)
+  read_at         DateTime? @db.Timestamptz(6)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_notifications_user")
+}
+
+model payment_methods {
+  payment_method_id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                    String    @db.Uuid
+  payment_provider           String    @db.VarChar(50)
+  provider_payment_method_id String    @db.VarChar(255)
+  card_last4                 String?   @db.VarChar(4)
+  card_brand                 String?   @db.VarChar(20)
+  expiry_month               Int?
+  expiry_year                Int?
+  is_default                 Boolean?  @default(false)
+  created_at                 DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_payment_methods_user")
+}
+
+model push_tokens {
+  token_id     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id      String    @db.Uuid
+  device_token String    @unique
+  device_type  String    @db.VarChar(20)
+  is_active    Boolean?  @default(true)
+  created_at   DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_push_tokens_user")
+}
+
+model questions {
+  question_id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id                String    @db.Uuid
+  session_knowledge_unit_id String?   @db.Uuid
+  question_text             String
+  question_type             String    @db.VarChar(50)
+  difficulty_level          String?   @db.VarChar(20)
+  options                   Json?
+  correct_answer            String?
+  explanation               String?
+  concept_tags              String[]
+  ai_generated              Boolean?  @default(true)
+  times_used                Int?      @default(0)
+  average_score             Decimal?  @db.Decimal(5, 2)
+  created_at                DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([session_id], map: "idx_questions_session")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model quiz_assignments {
+  assignment_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  quiz_id            String    @db.Uuid
+  teacher_session_id String    @db.Uuid
+  assigned_by        String    @db.Uuid
+  assigned_at        DateTime? @default(now()) @db.Timestamptz(6)
+  available_from     DateTime? @db.Timestamptz(6)
+  available_until    DateTime? @db.Timestamptz(6)
+  is_mandatory       Boolean?  @default(true)
+  max_attempts       Int?      @default(1)
+  weight_in_grading  Decimal?  @db.Decimal(5, 2)
+  status             String    @default("scheduled") @db.VarChar(20)
+
+  @@unique([quiz_id, teacher_session_id], map: "quiz_assignments_unique")
+  @@index([quiz_id], map: "idx_quiz_assignments_quiz")
+  @@index([teacher_session_id], map: "idx_quiz_assignments_session")
+}
+
+model quiz_attempt_questions {
+  attempt_id  String @db.Uuid
+  question_id String @db.Uuid
+
+  @@id([attempt_id, question_id])
+  @@index([question_id], map: "idx_qaq_question")
+}
+
+model quiz_attempts {
+  attempt_id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id            String    @db.Uuid
+  session_id         String?   @db.Uuid
+  quiz_type          String?   @db.VarChar(50)
+  start_time         DateTime? @default(now()) @db.Timestamptz(6)
+  end_time           DateTime? @db.Timestamptz(6)
+  score_percentage   Decimal?  @db.Decimal(5, 2)
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  assignment_id      String?   @db.Uuid
+  teacher_session_id String?   @db.Uuid
+  attempt_number     Int?      @default(1)
+
+  @@index([user_id], map: "idx_quiz_attempts_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model quiz_definitions {
+  quiz_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  created_by         String    @db.Uuid
+  college_id         String    @db.Uuid
+  teacher_session_id String?   @db.Uuid
+  title              String    @db.VarChar(255)
+  description        String?
+  quiz_type          String    @default("mixed") @db.VarChar(30)
+  time_limit_minutes Int?
+  total_marks        Int?
+  pass_marks         Int?
+  shuffle_questions  Boolean?  @default(true)
+  show_answers_after Boolean?  @default(true)
+  is_published       Boolean?  @default(false)
+  created_at         DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at         DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([created_by], map: "idx_quiz_definitions_teacher")
+}
+
+model reading_progress {
+  user_id               String    @db.Uuid
+  document_id           String    @db.Uuid
+  current_section_id    String?   @db.Uuid
+  completion_percentage Decimal?  @default(0.0) @db.Decimal(5, 2)
+  last_read_at          DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@id([user_id, document_id])
+  @@index([document_id], map: "idx_reading_progress_doc")
+}
+
+model session_documents {
+  session_id  String    @db.Uuid
+  document_id String    @db.Uuid
+  added_at    DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@id([session_id, document_id])
+}
+
+model session_knowledge_units {
+  sku_id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  session_id     String    @db.Uuid
+  source_type    String    @db.VarChar(30)
+  source_ref_id  String?   @db.Uuid
+  content_text   String
+  embedding_json Json?
+  created_at     DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([session_id], map: "idx_sku_session")
+}
+
+model shared_resource_documents {
+  resource_id String @db.Uuid
+  document_id String @db.Uuid
+
+  @@id([resource_id, document_id])
+}
+
+model shared_resource_notes {
+  resource_id String @db.Uuid
+  note_id     String @db.Uuid
+
+  @@id([resource_id, note_id])
+}
+
+model shared_resources {
+  resource_id       String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  group_id          String    @db.Uuid
+  shared_by_user_id String?   @db.Uuid
+  resource_type     String    @db.VarChar(50)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model student_enrollments {
+  enrollment_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  student_id         String    @db.Uuid
+  teacher_session_id String    @db.Uuid
+  enrolled_at        DateTime? @default(now()) @db.Timestamptz(6)
+  enrolled_by        String    @default("self") @db.VarChar(20)
+  status             String    @default("active") @db.VarChar(20)
+  completion_pct     Decimal?  @default(0.0) @db.Decimal(5, 2)
+  last_active_at     DateTime? @db.Timestamptz(6)
+  dropped_at         DateTime? @db.Timestamptz(6)
+
+  teacher_sessions teacher_sessions @relation(fields: [teacher_session_id], references: [session_id], onDelete: NoAction, onUpdate: NoAction)
+
+  @@unique([student_id, teacher_session_id], map: "student_enrollments_unique")
+  @@index([teacher_session_id], map: "idx_student_enrollments_session")
+  @@index([student_id], map: "idx_student_enrollments_student")
+}
+
+model study_groups {
+  group_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  group_name      String    @db.VarChar(255)
+  description     String?
+  creator_user_id String?   @db.Uuid
+  is_active       Boolean?  @default(true)
+  is_public       Boolean?  @default(false)
+  join_code       String?   @unique @db.VarChar(10)
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model study_sessions {
+  session_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id               String?   @db.Uuid
+  start_time            DateTime  @default(now()) @db.Timestamptz(6)
+  end_time              DateTime? @db.Timestamptz(6)
+  duration_minutes      Int?
+  session_type          String?   @db.VarChar(50)
+  is_public             Boolean?  @default(false)
+  is_system_generated   Boolean?  @default(false)
+  focus_score           Decimal?  @db.Decimal(3, 2)
+  notes_created_count   Int?      @default(0)
+  questions_asked_count Int?      @default(0)
+  created_at            DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_sessions_user")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model subjective_marking_schemes {
+  scheme_id           String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  question_id         String    @unique(map: "sms_question_id_key") @db.Uuid
+  created_by          String    @db.Uuid
+  total_marks         Int
+  key_points          Json
+  grading_rubric      String?
+  example_good_answer String?
+  example_bad_answer  String?
+  strictness_level    String    @default("moderate") @db.VarChar(20)
+  created_at          DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at          DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model subjects {
+  subject_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name              String    @unique @db.VarChar(100)
+  slug              String    @unique @db.VarChar(100)
+  description       String?
+  parent_subject_id String?   @db.Uuid
+  display_order     Int?      @default(0)
+  is_active         Boolean?  @default(true)
+  icon_url          String?   @db.VarChar(512)
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model subscriptions {
+  subscription_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id              String    @db.Uuid
+  plan_name            String    @db.VarChar(50)
+  billing_cycle        String    @db.VarChar(20)
+  amount               Decimal   @db.Decimal(10, 2)
+  currency             String?   @default("INR") @db.VarChar(3)
+  status               String?   @default("active") @db.VarChar(20)
+  current_period_start DateTime  @db.Timestamptz(6)
+  current_period_end   DateTime  @db.Timestamptz(6)
+  cancel_at_period_end Boolean?  @default(false)
+  cancelled_at         DateTime? @db.Timestamptz(6)
+  created_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_subscriptions_user")
+}
+
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model teacher_profiles {
+  user_id         String    @id @db.Uuid
+  college_id      String    @db.Uuid
+  employee_id     String?   @db.VarChar(100)
+  department      String?   @db.VarChar(150)
+  designation     String?   @db.VarChar(150)
+  bio             String?
+  specializations String[]
+  is_verified     Boolean?  @default(false)
+  verified_at     DateTime? @db.Timestamptz(6)
+  verified_by     String?   @db.Uuid
+  created_at      DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at      DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([college_id], map: "idx_teacher_profiles_college")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model teacher_session_documents {
+  teacher_session_id String    @db.Uuid
+  document_id        String    @db.Uuid
+  display_order      Int       @default(0)
+  is_mandatory       Boolean?  @default(true)
+  unlock_after_pct   Decimal?  @default(0.0) @db.Decimal(5, 2)
+  added_at           DateTime? @default(now()) @db.Timestamptz(6)
+  added_by           String?   @db.Uuid
+
+  @@id([teacher_session_id, document_id])
+  @@index([document_id], map: "idx_tsd_document")
+  @@index([teacher_session_id, display_order], map: "idx_tsd_session")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+/// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
+model teacher_sessions {
+  session_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  teacher_id        String    @db.Uuid
+  college_id        String    @db.Uuid
+  subject_id        String?   @db.Uuid
+  grade_id          String?   @db.Uuid
+  title             String    @db.VarChar(255)
+  description       String?
+  session_code      String    @unique(map: "teacher_sessions_code_key") @db.VarChar(20)
+  session_type      String    @default("progressive") @db.VarChar(30)
+  status            String    @default("draft") @db.VarChar(20)
+  starts_at         DateTime? @db.Timestamptz(6)
+  ends_at           DateTime? @db.Timestamptz(6)
+  max_students      Int?
+  is_public         Boolean?  @default(false)
+  visibility        String    @default("private") @db.VarChar(20)
+  allow_self_enroll Boolean?  @default(true)
+  preferences       Json?     @default("{}")
+  created_at        DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  student_enrollments student_enrollments[]
+
+  @@index([session_code], map: "idx_teacher_sessions_code")
+  @@index([college_id], map: "idx_teacher_sessions_college")
+  @@index([status], map: "idx_teacher_sessions_status")
+  @@index([teacher_id], map: "idx_teacher_sessions_teacher")
+}
+
+model topic_mastery {
+  user_id          String    @db.Uuid
+  section_id       String    @db.Uuid
+  mastery_level    Int?      @default(0)
+  last_reviewed_at DateTime? @db.Timestamptz(6)
+  next_review_at   DateTime? @db.Timestamptz(6)
+  ease_factor      Decimal?  @default(2.5) @db.Decimal(3, 2)
+  interval_days    Int?      @default(1)
+
+  @@id([user_id, section_id])
+}
+
+model transactions {
+  transaction_id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id                 String?   @db.Uuid
+  subscription_id         String?   @db.Uuid
+  amount                  Decimal   @db.Decimal(10, 2)
+  currency                String?   @default("INR") @db.VarChar(3)
+  status                  String    @db.VarChar(20)
+  payment_provider        String?   @db.VarChar(50)
+  provider_transaction_id String?   @db.VarChar(255)
+  created_at              DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([user_id], map: "idx_transactions_user")
+}
+
+model user_achievements {
+  user_achievement_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  user_id             String    @db.Uuid
+  achievement_id      String    @db.Uuid
+  earned_at           DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@unique([user_id, achievement_id], map: "unique_user_achievement")
+}
+
+model user_answers {
+  answer_id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  attempt_id         String    @db.Uuid
+  question_id        String?   @db.Uuid
+  user_answer        String?
+  is_correct         Boolean?
+  time_taken_seconds Int?
+  answered_at        DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@index([attempt_id], map: "idx_user_answers_attempt")
+}
+
+/// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
+model user_coins {
+  user_id               String    @id @db.Uuid
+  total_coins           Int?      @default(0)
+  coins_earned_lifetime Int?      @default(0)
+  coins_spent_lifetime  Int?      @default(0)
+  last_updated_at       DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model user_notification_preferences {
+  user_id                   String    @id @db.Uuid
+  email_enabled             Boolean?  @default(true)
+  push_enabled              Boolean?  @default(true)
+  sms_enabled               Boolean?  @default(false)
+  in_app_enabled            Boolean?  @default(true)
+  study_reminders           Boolean?  @default(true)
+  quiz_reminders            Boolean?  @default(true)
+  streak_notifications      Boolean?  @default(true)
+  achievement_notifications Boolean?  @default(true)
+  group_notifications       Boolean?  @default(true)
+  marketing_emails          Boolean?  @default(false)
+  updated_at                DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model user_preferences_ml {
+  user_id                     String    @id @db.Uuid
+  learning_style              String?   @db.VarChar(50)
+  preferred_difficulty        String?   @db.VarChar(20)
+  study_time_preference       String?   @db.VarChar(20)
+  session_duration_preference Int?
+  embedding_json              Json?
+  last_updated_at             DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model user_preferred_subjects {
+  user_id          String    @db.Uuid
+  subject_id       String    @db.Uuid
+  preference_order Int?
+  created_at       DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@id([user_id, subject_id])
+}
+
+model user_stats {
+  user_id                  String    @id @db.Uuid
+  total_study_time_minutes Int?      @default(0)
+  total_quizzes_taken      Int?      @default(0)
+  average_quiz_score       Decimal?  @default(0.0) @db.Decimal(5, 2)
+  current_streak_days      Int?      @default(0)
+  longest_streak_days      Int?      @default(0)
+  topics_mastered_count    Int?      @default(0)
+  last_study_date          DateTime? @db.Date
+  total_notes_created      Int?      @default(0)
+  total_documents_uploaded Int?      @default(0)
+  total_questions_answered Int?      @default(0)
+  last_updated_at          DateTime? @default(now()) @db.Timestamptz(6)
+}

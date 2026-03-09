@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  reading-progress-service:
+    build: .
+    container_name: padhai-reading-progress
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_URL=redis://redis:6379/1
+      - SESSION_SERVICE_URL=http://session-service:8002
+      - DEBUG=true
+    depends_on:
+      - postgres
+      - redis
+      - session-service
+    restart: unless-stopped
+
+  session-service:
+    image: padhai-session-service:latest
+    ports:
+      - "8002:8002"
+
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: root
+      POSTGRES_DB: padhai_app_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  postgres_data:
