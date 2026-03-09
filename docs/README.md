@@ -20,4 +20,15 @@ The project follows a microservices architecture, with the following components:
 
 ## Getting Started
 
-To get started with the project, refer to the `README.md` file in the root directory.
+To get started with the project, refer to the `README.md` file in the root directory which you already have so..... idk man 
+Jokes aisde nakul add your work in services 
+i don't think ai needs microservices design so add a single "ai" folder and put work there 
+OR 
+if you want same pattern as mine put the things then one dir for one ......... service idk what to say lol 
+ANYWAYS ANYHOW 
+you get it 
+
+and give me congratulation because the oldest unupdated file i have is of december , this finnaly entered github after minimum 4 months 
+idk what was i scared of LOL 
+
+some features need implimenting and improving but i don't wanna rush things 
