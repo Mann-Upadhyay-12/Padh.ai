@@ -1,4 +1,4 @@
-# Padh.ai Development Plan
+# Padh.ai Development Plan (yes i ask gemini to make me reports and update this, and 2 other files on daily basis as per work done)
 
 This file outlines the tasks to transform this project into a full-featured, reusable AI website template.
 
