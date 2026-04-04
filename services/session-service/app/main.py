@@ -19,6 +19,24 @@ async def lifespan(app: FastAPI):
     # Startup
     logger.info("Starting Session Management Service...")
     await db.connect()
+    
+    # Auto-seed required records
+    try:
+        dummy_college_id = "00000000-0000-0000-0000-000000000000"
+        exists = await db.colleges.find_unique(where={"college_id": dummy_college_id})
+        if not exists:
+            await db.colleges.create(
+                data={
+                    "college_id": dummy_college_id,
+                    "name": "Default College",
+                    "slug": "default-college",
+                    "is_active": True
+                }
+            )
+            logger.info(f"Seeded dummy college: {dummy_college_id}")
+    except Exception as e:
+        logger.warning(f"Could not seed database: {e}")
+
     await message_publisher.connect()
     yield
     # Shutdown

@@ -14,8 +14,12 @@ async def get_db():
     return db
 
 # Async engine for events database
+events_url = settings.EVENTS_DATABASE_URL
+if events_url.startswith("postgresql://"):
+    events_url = events_url.replace("postgresql://", "postgresql+asyncpg://", 1)
+
 events_engine = create_async_engine(
-    settings.EVENTS_DATABASE_URL,
+    events_url,
     echo=settings.DEBUG,
     pool_size=20,
     max_overflow=10,

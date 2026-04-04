@@ -1,6 +1,6 @@
 fastapi
 uvicorn
-pydantic
+pydantic>=2.0,<2.10
 pydantic-settings
 python-dotenv
 jinja2

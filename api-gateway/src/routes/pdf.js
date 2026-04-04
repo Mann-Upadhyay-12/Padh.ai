@@ -27,7 +27,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-router.post('/upload', authorizeRoles('admin', 'teacher'), upload.single('file'), async (req, res) => {
+router.post('/upload', authorizeRoles('admin', 'teacher', 'student'), upload.single('file'), async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
@@ -107,14 +107,30 @@ router.get('/download/:documentId', async (req, res) => {
 
 router.post('/chat', async (req, res) => {
   try {
-    const response = await axios.post(`${PDF_HOSTING_SERVICE_URL}/api/chat`, req.body, {
+    const { message, documentId, sessionId } = req.body;
+    
+    // Transform request for new AI backend schema
+    const backendRequest = {
+      user_query: message,
+      context: {
+        document_segments: [], // Empty for now or fetch from session-service
+        chat_history: []       // Empty for now
+      }
+    };
+
+    const BACKEND_SERVICE_URL = process.env.BACKEND_SERVICE_URL || 'http://127.0.0.1:8000';
+    const response = await axios.post(`${BACKEND_SERVICE_URL}/api/v1/ai/chat`, backendRequest, {
         headers: {
             'x-user-id': req.headers['x-user-id'],
             'x-user-role': req.headers['x-user-role']
-        }
+        },
+        timeout: 300000
     });
+    
+    // Return adapted response
     res.json(response.data);
   } catch (error) {
+    console.error('Chat proxy error:', error.message);
     res.status(error.response?.status || 500).json(error.response?.data || { message: 'An error occurred' });
   }
 });

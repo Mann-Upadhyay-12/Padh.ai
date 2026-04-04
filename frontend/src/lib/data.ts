@@ -77,6 +77,7 @@ export interface PDF {
   url: string;  // Mock or S3
   pages: number;
   sections?: any[];
+  source_type?: 'pdf' | 'video';
 }
 
 export interface Summary {
@@ -321,6 +322,7 @@ export interface TeacherSession {
   session_type: string;
   status: string;
   is_public: boolean;
+  visibility?: string;
 }
 
 

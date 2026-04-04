@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     MAIL_USERNAME: str = os.getenv("SMTP_USER", "your_email@gmail.com")
     MAIL_PASSWORD: str = os.getenv("SMTP_PASS", "your_app_password")
     MAIL_FROM: str = os.getenv("MAIL_FROM", os.getenv("SMTP_USER", "your_email@gmail.com"))
-    RABBITMQ_URL: str = os.getenv("RABBITMQ_URL", "amqp://guest:guest@rabbitmq:5672/")
+    RABBITMQ_URL: str = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672/")
 
     class Config:
         env_file = ".env"

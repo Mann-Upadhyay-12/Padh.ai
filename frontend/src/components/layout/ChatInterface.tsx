@@ -6,12 +6,13 @@ interface Message {
   id: number;
   text: string;
   sender: "user" | "bot";
+  thinking?: string;
 }
 
 interface ChatInterfaceProps {
   title?: string;
   placeholder?: string;
-  onSendMessage?: (message: string) => Promise<string> | string;
+  onSendMessage?: (message: string) => Promise<any>;
   addBotMessage?: string;
 }
 
@@ -58,16 +59,33 @@ export default function ChatInterface({
 
     try {
       let botResponse: string;
+      let botThinking: string | undefined;
+
       if (onSendMessage) {
-        botResponse = await onSendMessage(currentInput);
+        const result = await onSendMessage(currentInput);
+        console.log("ChatInterface received result:", result);
+        if (typeof result === "string") {
+          botResponse = result;
+        } else {
+          // Alignment with TutorChatResponse: use .answer
+          botResponse = result.answer || result.response || result.message || (result ? JSON.stringify(result) : "Received empty response from AI.");
+          botThinking = result.thinking;
+          
+          // Optionally append follow-ups if they exist
+          if (result.suggested_follow_ups && result.suggested_follow_ups.length > 0) {
+            botResponse += "\n\n**Follow-up questions:**\n- " + result.suggested_follow_ups.join("\n- ");
+          }
+        }
       } else {
         await new Promise((resolve) => setTimeout(resolve, 1000));
         botResponse = "This is a placeholder response.";
       }
+      
       const botMessage: Message = {
         id: Date.now() + 1,
         text: botResponse,
         sender: "bot",
+        thinking: botThinking,
       };
       setMessages((prev) => [...prev, botMessage]);
     } catch (error) {
@@ -116,19 +134,33 @@ export default function ChatInterface({
             <div
               key={message.id}
               className={cn(
-                "flex items-start gap-3",
-                message.sender === "user" ? "justify-end" : "justify-start"
+                "flex flex-col gap-2",
+                message.sender === "user" ? "items-end" : "items-start"
               )}
             >
+              {message.thinking && (
+                <div className="max-w-[85%] mb-1">
+                  <details className="group bg-muted/30 rounded-xl overflow-hidden border border-border/50">
+                    <summary className="cursor-pointer px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted/50 transition-colors list-none flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse" />
+                      Thinking...
+                      <span className="ml-auto group-open:rotate-180 transition-transform text-[10px]">▼</span>
+                    </summary>
+                    <div className="px-4 pb-3 pt-1 text-xs text-muted-foreground/80 leading-relaxed italic border-t border-border/20 bg-muted/10 whitespace-pre-wrap">
+                      {message.thinking}
+                    </div>
+                  </details>
+                </div>
+              )}
               <div
                 className={cn(
-                  "max-w-[75%] rounded-2xl px-4 py-2.5",
+                  "max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm",
                   message.sender === "user"
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground"
                 )}
               >
-                <p className="text-sm leading-relaxed">{message.text}</p>
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</p>
               </div>
             </div>
           ))

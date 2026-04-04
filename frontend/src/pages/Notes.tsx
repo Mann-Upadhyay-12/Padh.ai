@@ -19,6 +19,8 @@ import {
 } from 'lucide-react';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { NotesGenerator } from '@/components/notes/NotesGenerator';
 
 const mockNotes = [
   {
@@ -163,44 +165,57 @@ export default function Notes() {
             </Card>
           </div>
 
-          {/* Center - Editor */}
+          {/* Center - Editor & Generator */}
           <div
             className="lg:col-span-6"
           >
             <Card>
               <CardHeader>
-                <div className="flex items-center justify-between">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <Input 
                     defaultValue="Introduction to Waves"
-                    className="heading-2 border-0 focus-visible:ring-0 bg-transparent"
+                    className="heading-2 border-0 focus-visible:ring-0 bg-transparent flex-1 min-w-[200px] p-0"
                   />
                   <Button 
                     onClick={handleSave}
+                    className="shrink-0 w-full sm:w-auto"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     Save
                   </Button>
                 </div>
               </CardHeader>
-              <CardContent>
-                <div>
-                  <Textarea
-                    value={noteContent}
-                    onChange={(e) => setNoteContent(e.target.value)}
-                    className="min-h-[600px] font-mono text-base resize-none"
-                    placeholder="Start writing your notes..."
-                  />
-                  
-                  {/* Autosave indicator */}
-                  <div
-                    className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"
-                  >
-                    <div
-                      className="w-2 h-2 bg-primary rounded-full"
-                    />
-                    Auto-saving...
+              <CardContent className="p-0 sm:p-6 sm:pt-0">
+                <Tabs defaultValue="editor" className="w-full">
+                  <div className="px-6 sm:px-0 mb-4">
+                    <TabsList className="grid w-full grid-cols-2">
+                      <TabsTrigger value="editor">Manual Notes</TabsTrigger>
+                      <TabsTrigger value="generator">AI Generator</TabsTrigger>
+                    </TabsList>
                   </div>
-                </div>
+                  
+                  <TabsContent value="editor" className="m-0 px-6 sm:px-0">
+                    <Textarea
+                      value={noteContent}
+                      onChange={(e) => setNoteContent(e.target.value)}
+                      className="min-h-[600px] font-mono text-base resize-none border-0 focus-visible:ring-1"
+                      placeholder="Start writing your notes..."
+                    />
+                    {/* Autosave indicator */}
+                    <div
+                      className="mt-4 flex items-center gap-2 text-sm text-muted-foreground"
+                    >
+                      <div
+                        className="w-2 h-2 bg-primary rounded-full"
+                      />
+                      Auto-saving...
+                    </div>
+                  </TabsContent>
+                  
+                  <TabsContent value="generator" className="m-0 sm:px-0">
+                    <NotesGenerator rawContent="Light behaves as both wave and particle..." />
+                  </TabsContent>
+                </Tabs>
               </CardContent>
             </Card>
           </div>

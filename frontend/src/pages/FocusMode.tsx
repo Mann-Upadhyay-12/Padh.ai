@@ -6,17 +6,15 @@ import {
   FileText, 
   PenTool, 
   ClipboardCheck, 
-  MessageSquare,
   Sparkles,
   ChevronRight,
   Plus,
-  Play,
   Video,
   File as FileIcon,
-  Send,
   Bell
 } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { api } from "@/lib/api_client";
+import { TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Badge } from "@/components/ui/badge";
@@ -96,9 +94,8 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
             const scale = 1.5;
             const viewport = page.getViewport({ scale });
             
-            // Page wrapper
             const pageWrapper = document.createElement('div');
-            pageWrapper.className = 'relative shadow-md rounded-md bg-white my-4 mx-auto overflow-hidden pdf-page';
+            pageWrapper.className = 'relative shadow-md rounded-md bg-white my-4 mx-auto overflow-hidden pdf-page shrink-0';
             pageWrapper.style.width = `${viewport.width}px`;
             pageWrapper.style.height = `${viewport.height}px`;
             pageWrapper.setAttribute('data-page', pageNum.toString());
@@ -123,7 +120,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
             // Render text layer
             const textContent = await page.getTextContent();
             pdfjsLib.renderTextLayer({
-              textContent: textContent,
+              textContentSource: textContent,
               container: textLayer,
               viewport: viewport,
               textDivs: []
@@ -442,21 +439,16 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
     };
   }, [params?.courseId, params?.stepId]);
 
-  const handleChatMessage = async (message: string): Promise<string> => {
+  const handleChatMessage = async (message: string): Promise<any> => {
     try {
-      const response = await authorizedFetch('/api/pdfs/chat', {
-        method: 'POST',
-        body: JSON.stringify({
-          message,
-          documentId: topic?.pdfs?.[0]?.id || "default",
-          sessionId: params?.courseId
-        })
-      });
+      const context = {
+        document_id: topic?.pdfs?.[0]?.id || "default",
+        session_id: params?.courseId,
+        active_section_id: activeSectionId
+      };
       
-      if (!response.ok) throw new Error('Chat failed');
-      
-      const data = await response.json();
-      return data.response;
+      const response = await api.chatWithTutor(message, context);
+      return response;
     } catch (error) {
       console.error('Chat error:', error);
       return "I'm sorry, I'm having trouble connecting to the AI service. Please try again later.";

@@ -3,7 +3,7 @@ from functools import lru_cache
 
 class Settings(BaseSettings):
     # Database
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:root@postgres:5432/padhai_app_db"
+    DATABASE_URL: str = "postgresql+asyncpg://postgres:root@localhost:5432/padhai_app_db"
     
     # Redis (for caching)
     REDIS_URL: str = "redis://localhost:6379/1"

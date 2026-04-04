@@ -3,11 +3,13 @@ import { HeroSection } from "@/components/home/HeroSection";
 import { FeaturedCarousel } from "@/components/home/FeaturedCarousel";
 import { getUserCourses, type Course, type ContentCard as ContentCardType } from "@/lib/data";
 import { Button } from "@/components/ui/button";
-import { Plus, Users } from "lucide-react";
+import { Plus, Users, Sparkles } from "lucide-react";
 import { useLocation } from "wouter";
+import { api } from "@/lib/api_client";
 
 export default function Home() {
   const [courses, setCourses] = useState<Course[]>([]);
+  const [recommendation, setRecommendation] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [, navigate] = useLocation();
 
@@ -15,6 +17,20 @@ export default function Home() {
     getUserCourses().then((data) => {
       setCourses(data);
       setLoading(false);
+      
+      // Build mastery map and available topics for AI recommendation
+      const mastery: Record<string, number> = {};
+      data.forEach(c => mastery[c.name] = c.progress / 100);
+      
+      const topics = data.map(c => c.name);
+
+      if (topics.length > 0) {
+        api.getRecommendation(mastery, topics).then(res => {
+          setRecommendation(res.recommendation);
+        }).catch(err => {
+          console.error("AI Recommendation Error", err);
+        });
+      }
     });
   }, []);
 
@@ -32,20 +48,37 @@ export default function Home() {
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8">
-        <div className="flex justify-end pt-4 gap-3">
-          <Button variant="outline" size="sm" onClick={() => navigate("/enroll")}>
-            <Users className="w-4 h-4 mr-2" />
-            Join Session
-          </Button>
-          <Button size="sm" onClick={() => navigate("/teacher/dashboard")}>
-            <Plus className="w-4 h-4 mr-2" />
-            New Session/Course
-          </Button>
+        <div className="pt-8">
+          <HeroSection />
         </div>
 
-        <HeroSection />
+        {recommendation && (
+          <div className="mt-8 p-6 rounded-2xl border border-primary/20 bg-primary/5 flex items-start gap-4">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Sparkles className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-primary mb-1">Up Next for You</h3>
+              <p className="text-lg font-medium text-foreground">{recommendation}</p>
+            </div>
+            <Button className="ml-auto" size="sm" onClick={() => navigate("/mode/focus")}>Start Learning</Button>
+          </div>
+        )}
        
-        <div className="pb-12">
+        <div className="pb-12 mt-12">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
+            <h2 className="text-2xl font-semibold tracking-tight">Your Library</h2>
+            <div className="flex gap-3">
+              <Button variant="outline" size="sm" onClick={() => navigate("/enroll")}>
+                <Users className="w-4 h-4 mr-2" />
+                Join Session
+              </Button>
+              <Button size="sm" onClick={() => navigate("/teacher/dashboard")}>
+                <Plus className="w-4 h-4 mr-2" />
+                New Session
+              </Button>
+            </div>
+          </div>
           {loading ? (
             <div className="h-[400px] flex items-center justify-center">
               <p className="text-muted-foreground">Loading your library...</p>
@@ -53,10 +86,10 @@ export default function Home() {
           ) : libraryCards.length > 0 ? (
             <FeaturedCarousel cards={libraryCards} />
           ) : (
-            <div className="py-12 text-center border-2 border-dashed border-border rounded-xl">
+            <div className="py-12 text-center border border-dashed border-border">
               <h3 className="text-lg font-medium mb-2">Your library is empty</h3>
               <p className="text-muted-foreground mb-6">Upload a document or create a course to get started.</p>
-              <Button onClick={() => navigate("/mode/focus")}>
+              <Button onClick={() => navigate("/mode/focus")} variant="outline">
                 <Plus className="w-4 h-4 mr-2" />
                 New Course
               </Button>

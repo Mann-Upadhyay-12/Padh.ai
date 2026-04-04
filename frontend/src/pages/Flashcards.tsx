@@ -16,6 +16,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
+import { api } from '@/lib/api_client';
 
 const mockDecks = [
   { id: 1, name: 'Wave-Particle Duality', cards: 24, mastered: 18 },
@@ -55,6 +56,26 @@ export default function Flashcards() {
   const [streak, setStreak] = useState(7);
   const [cardsReviewed, setCardsReviewed] = useState(0);
 
+  const [typedAnswer, setTypedAnswer] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [semanticFeedback, setSemanticFeedback] = useState<any>(null);
+
+  const handleVerify = async () => {
+    setIsVerifying(true);
+    try {
+      const result = await api.verifyFlashcard(typedAnswer, currentCard.back);
+      setSemanticFeedback(result);
+      setIsFlipped(true); // Flip internally to show feedback
+    } catch (e) {
+      console.error(e);
+      // fallback
+      setSemanticFeedback({ is_correct: false, accuracy_score: 0, feedback: "Backend error." });
+      setIsFlipped(true);
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
   const handleRate = (rating: 'easy' | 'hard') => {
     setCardsReviewed(prev => prev + 1);
     if (rating === 'easy') {
@@ -64,6 +85,8 @@ export default function Flashcards() {
     // Move to next card
     setTimeout(() => {
       setIsFlipped(false);
+      setTypedAnswer("");
+      setSemanticFeedback(null);
       if (currentCardIndex < mockCards.length - 1) {
         setCurrentCardIndex(prev => prev + 1);
       } else {
@@ -215,35 +238,59 @@ export default function Flashcards() {
           {/* Card */}
           <div
             className="w-full max-w-2xl mb-8"
-            onClick={() => setIsFlipped(!isFlipped)}
           >
             <Card className="min-h-[400px] relative border-2 hover:border-primary/60 transition-all shadow-lg">
-              <CardContent className="p-12 flex items-center justify-center h-full min-h-[400px]">
+              <CardContent className="p-12 flex flex-col items-center justify-center h-full min-h-[400px]">
                 {isFlipped ? (
-                  <div className="text-center">
+                  <div className="text-center w-full flex flex-col items-center">
                     <Badge className="mb-6">
                       Answer
                     </Badge>
-                    <p className="text-xl leading-relaxed">
+                    <p className="text-xl leading-relaxed mb-6">
                       {currentCard.back}
                     </p>
+                    {semanticFeedback && (
+                      <div className={`w-full p-4 rounded-md border ${semanticFeedback.is_correct ? 'border-primary bg-primary/10 text-primary' : 'border-destructive bg-destructive/10 text-destructive'}`}>
+                        <div className="flex items-center justify-center gap-2 mb-2 font-bold">
+                           {semanticFeedback.is_correct ? <Check className="w-5 h-5"/> : <X className="w-5 h-5" />}
+                           Score: {Math.round(semanticFeedback.accuracy_score * 100)}%
+                        </div>
+                        <p className="text-sm">{semanticFeedback.feedback}</p>
+                      </div>
+                    )}
                   </div>
                 ) : (
-                  <div className="text-center">
+                  <div className="text-center w-full">
                     <Badge className="mb-6">
                       Question
                     </Badge>
-                    <p className="text-2xl font-semibold leading-relaxed">
+                    <p className="text-2xl font-semibold leading-relaxed mb-8">
                       {currentCard.front}
                     </p>
+                    <textarea 
+                      value={typedAnswer}
+                      onChange={(e) => setTypedAnswer(e.target.value)}
+                      placeholder="Type your answer to verify it with AI..."
+                      className="w-full h-24 bg-background border border-border/50 p-4 rounded-md focus-visible:ring-1 focus-visible:ring-primary outline-none resize-none mb-4"
+                    />
+                    <div className="flex gap-4 justify-center">
+                      <Button 
+                        variant="secondary" 
+                        onClick={() => setIsFlipped(true)}
+                      >
+                        Just Flip
+                      </Button>
+                      <Button 
+                        onClick={handleVerify}
+                        disabled={isVerifying || !typedAnswer.trim()}
+                      >
+                        {isVerifying ? "Checking Context..." : "Verify Answer"}
+                      </Button>
+                    </div>
                   </div>
                 )}
               </CardContent>
             </Card>
-
-            <p className="text-center mt-4 text-sm text-muted-foreground">
-              Click card to flip
-            </p>
           </div>
 
           {/* Actions */}

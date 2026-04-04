@@ -93,7 +93,7 @@ function TestMode() {
           height={windowSize.height}
           recycle={false}
           numberOfPieces={300}
-          colors={['#74AF87', '#5C9470', '#8BC49B', '#A3D4B2', '#4A7A5A']}
+          colors={['#D3273F', '#0055FF', '#d79921', '#E6E7E9', '#fbf1c7']}
         />
       )}
 

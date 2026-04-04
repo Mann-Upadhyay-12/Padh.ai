@@ -14,13 +14,9 @@ import {
   BookOpen,
   FileText,
   Settings,
-  Search,
   Sun,
   Moon,
-  Zap,
-  GraduationCap,
   Brain,
-  ClipboardList,
   Network,
   FlipHorizontal,
 } from "lucide-react";
@@ -79,28 +75,6 @@ export function CommandPalette({ open: controlledOpen, onOpenChange }: CommandPa
             <span>Settings</span>
           </CommandItem>
         </CommandGroup>
-
-        <CommandSeparator />
-
-        <CommandGroup heading="Modes">
-          <CommandItem onSelect={() => runCommand(() => navigate("/mode/focus"))}>
-            <Zap className="mr-2 h-4 w-4" />
-            <span>Focus Mode</span>
-            <span className="ml-auto text-xs text-muted-foreground">Read & Ask</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate("/mode/work"))}>
-            <GraduationCap className="mr-2 h-4 w-4" />
-            <span>Work Mode</span>
-            <span className="ml-auto text-xs text-muted-foreground">Study Tools</span>
-          </CommandItem>
-          <CommandItem onSelect={() => runCommand(() => navigate("/mode/test"))}>
-            <ClipboardList className="mr-2 h-4 w-4" />
-            <span>Test Mode</span>
-            <span className="ml-auto text-xs text-muted-foreground">Quiz</span>
-          </CommandItem>
-        </CommandGroup>
-
-        <CommandSeparator />
 
         <CommandGroup heading="Study Tools">
           <CommandItem onSelect={() => runCommand(() => navigate("/@me/content/1/flashcards"))}>

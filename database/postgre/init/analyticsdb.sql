@@ -2,7 +2,6 @@
 -- PostgreSQL database dump damn proud of these 3 
 --
 
-\restrict ltzl9xodGR1LbjzOucKuy1ASuh7vWDAUzwA0nav7QkNyXBWXnTr0rVbN1iR25JD
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -1925,5 +1924,4 @@ CREATE INDEX idx_mv_user_journey_tier ON public.mv_user_learning_journey USING b
 -- PostgreSQL database dump complete
 --
 
-\unrestrict ltzl9xodGR1LbjzOucKuy1ASuh7vWDAUzwA0nav7QkNyXBWXnTr0rVbN1iR25JD
 

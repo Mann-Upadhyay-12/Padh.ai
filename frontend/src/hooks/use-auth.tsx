@@ -101,6 +101,23 @@ export const AuthProvider: React.FC<{ children: React.FC | React.ReactNode }> = 
   }, [logout]);
 
   const login = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
+    // Hardcoded test user bypass
+    if (email === "user") {
+      const testUser: User = {
+        id: "00000000-0000-0000-0000-000000000000",
+        email: "test@padh.ai",
+        firstName: "Test",
+        lastName: "User",
+        role: "student",
+        emailVerified: true,
+      };
+      setUser(testUser);
+      localStorage.setItem('access_token', 'mock-token');
+      localStorage.setItem('refresh_token', 'mock-refresh-token');
+      localStorage.setItem('user_details', JSON.stringify(testUser));
+      return { success: true };
+    }
+
     setLoading(true);
     try {
       const response = await fetch(`${API_BASE_URL}/login`, {

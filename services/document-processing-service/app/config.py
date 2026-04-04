@@ -4,7 +4,7 @@ from pathlib import Path
 
 class Settings(BaseSettings):
     # Database
-    DATABASE_URL: str = "postgresql+asyncpg://postgres:root@postgres:5432/padhai_app_db"
+    DATABASE_URL: str = "postgresql://postgres:root@localhost:5432/padhai_app_db"
     
     # Redis
     REDIS_URL: str = "redis://localhost:6379/3"

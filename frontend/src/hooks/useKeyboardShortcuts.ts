@@ -1,8 +1,5 @@
 import { useEffect, useCallback } from "react";
-import { useLocation } from "wouter";
-import { useModeSidebar } from "./use-mode-sidebar";
-
-type ShortcutCallback = () => void;
+import { useLocation } from "wouter";type ShortcutCallback = () => void;
 
 interface ShortcutConfig {
   key: string;
@@ -18,7 +15,6 @@ const shortcuts: ShortcutConfig[] = [];
 
 export function useKeyboardShortcuts() {
   const [, navigate] = useLocation();
-  const { toggle: toggleSidebar } = useModeSidebar();
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -26,12 +22,6 @@ export function useKeyboardShortcuts() {
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
         (event.target as HTMLElement)?.isContentEditable;
-
-      if (event.key === "Tab" && event.ctrlKey) {
-        event.preventDefault();
-        toggleSidebar();
-        return;
-      }
 
       if (event.key === "Escape" && !isInput) {
         return;
@@ -75,7 +65,7 @@ export function useKeyboardShortcuts() {
         return;
       }
     },
-    [navigate, toggleSidebar]
+    [navigate]
   );
 
   useEffect(() => {

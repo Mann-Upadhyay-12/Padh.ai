@@ -28,18 +28,18 @@ return (
 <>
 {isOpen && (
 <div
-className="fixed inset-0 z-50 bg-background/90 backdrop-blur-sm"
+className="fixed inset-0 z-50 bg-background/80 backdrop-blur-sm md:hidden"
 onClick={() => setIsOpen(false)}
 data-testid="mode-sidebar-overlay"
 />
       )}
 <aside
-className={`fixed left-0 top-16 z-50 h-[calc(100vh-4rem)] w-64 transform bg-background/50 border-r border-border/40 transition-all duration-300 ease-in-out ${
+className={`fixed md:sticky top-14 left-0 z-40 h-[calc(100vh-3.5rem)] w-60 transform bg-background border-r border-border transition-transform duration-300 ease-in-out md:translate-x-0 ${
 isOpen ? "translate-x-0" : "-translate-x-full"
 }`}
 data-testid="mode-sidebar"
 >
-<div className="flex h-full flex-col p-4">
+<div className="flex h-full flex-col p-4 pt-6">
 <div className="flex-1 overflow-y-auto scrollbar-hide">
 <nav className="space-y-1">
 {ModenavigationData.map((section) =>

@@ -57,6 +57,12 @@ router.post('/register', async (req, res) => {
 
 router.post('/refresh', async (req, res) => {
   try {
+    if (req.body.refresh_token === 'mock-refresh-token') {
+      return res.json({
+        access_token: 'mock-token',
+        refresh_token: 'mock-refresh-token'
+      });
+    }
     const response = await axios.post(`${AUTH_SERVICE_URL}/api/v1/refresh`, req.body);
     res.json(response.data);
   } catch (error) {

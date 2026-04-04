@@ -6,6 +6,8 @@ import { ContentCard } from "@/components/home/ContentCard";
 import type { ContentCard as ContentCardType, Course } from "@/lib/data";
 import { getUserCourses } from "@/lib/data";
 
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
+
 export default function LibraryPage() {
   const [, navigate] = useLocation();
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
@@ -37,7 +39,27 @@ export default function LibraryPage() {
 
   return (
     <div className="flex-1 overflow-y-auto">
-      <div className="max-w-7xl mx-auto px-4 py-8">
+      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-8 py-4">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink 
+                  onClick={() => navigate('/')}
+                  className="cursor-pointer hover:text-primary transition-colors"
+                >
+                  Home
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink className="text-primary">Library</BreadcrumbLink>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+      </div>
+      <div className="max-w-7xl mx-auto px-8 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
             <h1 className="heading-1">Library</h1>

@@ -16,8 +16,8 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
   const progressPercent = `${progressValue}%`;
 
   return (
-    <Link to={card.href} className="group block h-full" data-testid={`link-card-${card.id}`}>
-      <Card className="h-full overflow-hidden border border-border/50 bg-card shadow-sm hover:shadow-xl hover:border-border transition-all duration-300 hover:-translate-y-1">
+    <Link to={card.href} className="group block h-full flex flex-col" data-testid={`link-card-${card.id}`}>
+      <Card className="h-full overflow-hidden border border-border bg-card shadow-none hover:border-foreground/30 hover:bg-muted/5 transition-colors duration-200">
         {/* Image Container */}
         <div
           className={`relative overflow-hidden bg-muted ${

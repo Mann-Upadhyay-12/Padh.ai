@@ -121,10 +121,29 @@ async def get_topic_data(topic_slug: str, course_name: str, db: Prisma = Depends
     if course.id not in session_ids:
         session_ids.append(course.id)
     
-    # Fetch documents linked to these sessions
-    extra_docs = await db.documents.find_many(
+    # Fetch documents linked to these sessions via direct field
+    extra_docs_direct = await db.documents.find_many(
         where={"teacher_session_id": {"in": session_ids}}
     )
+    
+    # ALSO check the junction table (teacher_session_documents) - this is how 
+    # the document-processing-service links uploaded files to sessions
+    junction_links = await db.teacher_session_documents.find_many(
+        where={"teacher_session_id": {"in": session_ids}}
+    )
+    junction_doc_ids = [link.document_id for link in junction_links]
+    
+    extra_docs_junction = await db.documents.find_many(
+        where={"document_id": {"in": junction_doc_ids}}
+    ) if junction_doc_ids else []
+    
+    # Merge both sources, de-duplicating by document_id
+    seen_ids = {str(doc.document_id) for doc in extra_docs_direct}
+    extra_docs = list(extra_docs_direct)
+    for doc in extra_docs_junction:
+        if str(doc.document_id) not in seen_ids:
+            extra_docs.append(doc)
+            seen_ids.add(str(doc.document_id))
 
     # Merge these extra docs into topic_dict['pdfs'] if not already present
     for doc in extra_docs:

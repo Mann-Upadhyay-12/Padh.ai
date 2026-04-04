@@ -58,10 +58,10 @@ graph TD
 ## Current Progress
 
 ### Infrastructure ✅
-- Full `docker-compose.yaml` for local dev (PostgreSQL, Redis, RabbitMQ, all services)
-- **Live Development**: Volume mapping and `--reload` configured for core services.
-- Nginx config present with 600s timeouts for large uploads.
-- `run.sh` orchestration script
+- **Local Development**: Simplified `run.sh` orchestration script to start all microservices locally without Docker.
+- **Environment**: Shared environment variables configured for local services to connect to host-running PostgreSQL, Redis, and RabbitMQ.
+- **Service Management**: Background process management with log redirection to `logs/` directory.
+- `run.sh` handles Prisma generation and concurrent service launching.
 
 ### API Gateway ✅
 - Express-based gateway routing to all backend services
@@ -69,7 +69,7 @@ graph TD
 - **Media Proxy**: Authorized streaming for PDFs and Videos.
 
 ### Service Scaffolding ✅
-All services have Dockerfiles and basic app structure initialized:
+All services have basic app structure initialized and are ready for local execution:
 
 | Service | Language | Status |
 |---------|----------|--------|

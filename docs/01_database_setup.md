@@ -4,66 +4,62 @@ This document provides instructions on how to set up and initialize the PostgreS
 
 ## Prerequisites
 
-- Docker and Docker Compose must be installed on your system.
+- PostgreSQL 15+ installed and running on your system.
 
 ## 1. Starting the Database Service
 
-The project uses Docker to run a PostgreSQL database in a container. The configuration is defined in the `docker-compose.yaml` file.
-
-To start the database service, run the following command from the project root directory:
-
+Ensure your local PostgreSQL service is running. On most Linux systems:
 ```bash
-docker-compose up -d postgres
+sudo systemctl start postgresql
 ```
 
-This command will:
-- Pull the official `postgres:13` image if you don't have it.
-- Create a container named `postgres`.
-- Set up the database with the credentials specified in `docker-compose.yaml` (e.g., user `admin`, database `padhaidb`).
-- Mount the `./database/init.sql` script to perform initial setup.
-- Persist data in a Docker volume named `postgres_data` to ensure data is not lost when the container is stopped or restarted.
+The application expects the following credentials by default (can be overridden in `run.sh` or `.env`):
+- **Host**: `localhost`
+- **Port**: `5432`
+- **User**: `postgres`
+- **Password**: `root`
+- **Database**: `padhai_app_db`
 
-## 2. Applying the Database Schema
+## 2. Initializing Databases
 
-After the database container is running, you need to apply the application's schema. The full schema is defined in `database/schemas/schema.sql`.
+You can use the provided SQL scripts in `database/postgre/init/` to create the required databases:
+- `padhai_app_db`
+- `padhai_analytics_db`
+- `padhai_events_db`
 
-You can connect to the database and apply the schema using a `psql` command.
+Example command to create the databases:
+```bash
+psql -U postgres -f database/postgre/init/00-create-dbs.sql
+```
 
-1.  **Connect to the running PostgreSQL container:**
+## 3. Applying the Database Schema
 
-    ```bash
-    docker-compose exec -T postgres psql -U admin -d padhaidb
-    ```
+After creating the databases, apply the application's schema to `padhai_app_db`:
 
-    - `exec -T`: Executes a command in the `postgres` service container without allocating a pseudo-TTY, which is useful for piping.
-    - `-U admin`: Connects as the `admin` user.
-    - `-d padhaidb`: Connects to the `padhaidb` database.
+```bash
+psql -U postgres -d padhai_app_db -f database/postgre/schemas/schema.sql
+```
 
-2.  **Apply the schema:**
+## 4. Seeding Data (Optional)
 
-    Pipe the schema file into the `psql` command:
+To add initial test users:
+```bash
+psql -U postgres -d padhai_app_db -f database/postgre/seeds/01_users.sql
+```
 
-    ```bash
-    cat ./database/schemas/schema.sql | docker-compose exec -T postgres psql -U admin -d padhaidb
-    ```
+## 5. Verifying the Setup
 
-    This command reads the content of `schema.sql` and executes it against the `padhaidb` database.
-
-## 3. Verifying the Setup
-
-You can verify that the tables were created correctly by listing them.
+You can verify that the tables were created correctly by listing them:
 
 1.  **Connect to the database:**
     ```bash
-    docker-compose exec -it postgres psql -U admin -d padhaidb
+    psql -U postgres -d padhai_app_db
     ```
 
 2.  **List tables:**
-    Once inside the `psql` shell, use the `\dt` command:
+    Once inside the `psql` shell:
     ```sql
     \dt
     ```
-
-    You should see a list of tables, including `users`, `courses`, `modules`, `lessons`, etc.
 
 Your database is now set up and ready for the backend services to connect to it.

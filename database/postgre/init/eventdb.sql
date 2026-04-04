@@ -2,7 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict 3GOfIIbZB9gAaFh0C10f4pTumJt7z5sg6G4tB3RTfdinEeXema2EwvP14Pec4v7
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -914,5 +913,4 @@ ALTER INDEX public.system_metrics_pkey ATTACH PARTITION public.system_metrics_20
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 3GOfIIbZB9gAaFh0C10f4pTumJt7z5sg6G4tB3RTfdinEeXema2EwvP14Pec4v7
 

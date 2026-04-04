@@ -32,18 +32,23 @@ export function Header() {
   };
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="flex h-14 items-center justify-between px-4 md:px-6">
-        <div className="flex items-center gap-4">
-          <Link href="/" className="flex items-center gap-2.5 group" data-testid="link-home">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur-md">
+      <div className="flex h-14 items-center justify-between px-4 md:px-8">
+        <div className="flex items-center xl:gap-8 gap-4">
+          <Link href="/" className="flex items-center gap-2 group" data-testid="link-home">
             <div 
-              className="w-8 h-8 rounded-lg flex items-center justify-center shadow-sm group-hover:shadow-md transition-shadow" 
-              style={{ backgroundColor: '#68D48E' }}
+              className="w-7 h-7 bg-foreground rounded flex items-center justify-center transition-transform group-hover:scale-95" 
             >
-              <span className="text-white font-bold text-lg">P</span>
+              <span className="text-background font-bold text-sm tracking-tighter">P</span>
             </div>
-            <span className="font-serif text-xl font-semibold tracking-tight">Padh.ai</span>
+            <span className="text-lg font-bold tracking-tighter mr-4">Padh.ai</span>
           </Link>
+          
+          {/* Logical Primary Navigation */}
+          <nav className="hidden md:flex items-center gap-6 text-sm font-semibold tracking-wide text-muted-foreground">
+            <Link href="/" className="hover:text-foreground transition-colors">Dashboard</Link>
+            <Link href="/library" className="hover:text-foreground transition-colors">My Library</Link>
+          </nav>
         </div>
 
         <div className="flex items-center gap-1">

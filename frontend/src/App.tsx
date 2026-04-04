@@ -8,12 +8,9 @@ import { Header } from "@/components/layout/Header";
 import Home from "@/pages/Home";
 import CoursePage from "@/pages/CoursePage";
 import LibraryPage from "./pages/LibraryPage";
-import { ModeSidebarProvider } from "@/hooks/use-mode-sidebar";
 import FocusMode from "./pages/FocusMode";
 import TestMode from "./pages/TestMode";
 import WorkMode from "./pages/ReviseMode";
-import { ModeSidebar } from "@/components/layout/ModeSidebar";
-import { ToggleModeButton } from "./components/layout/ToggleModeButton";
 import Notes from "./pages/Notes";
 import Flashcards from "./pages/Flashcards";
 import MindMaps from "./pages/MindMaps";
@@ -100,24 +97,18 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <ModeSidebarProvider>
             <TooltipProvider>
               <KeyboardShortcutsProvider>
                 <div className="flex min-h-screen flex-col bg-background">
                   <Header />
-                  <div className="flex flex-1">
-                    <ModeSidebar />
-                    <main className="flex flex-1 flex-col">
-                      <Router />
-                    </main>
-                    <ToggleModeButton />
-                  </div>
+                  <main className="flex flex-1 flex-col">
+                    <Router />
+                  </main>
                 </div>
                 <CommandPalette />
                 <Toaster />
               </KeyboardShortcutsProvider>
             </TooltipProvider>
-          </ModeSidebarProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

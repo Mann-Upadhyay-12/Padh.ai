@@ -2,7 +2,6 @@
 -- PostgreSQL database dump
 --
 
-\restrict EOgo65ArfeaNpCumpWXlXK7Ij3GcQw9vZNKsEYYuOaB5ujKi1gkQJgEsBlCOjJ3
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -1564,6 +1563,7 @@ CREATE TABLE public.teacher_sessions (
     ends_at timestamp with time zone,
     max_students integer,
     is_public boolean DEFAULT false,
+    visibility character varying(20) DEFAULT 'private'::character varying,
     allow_self_enroll boolean DEFAULT true,
     preferences jsonb DEFAULT '{}'::jsonb,
     created_at timestamp with time zone DEFAULT now(),
@@ -3942,5 +3942,4 @@ ALTER TABLE ONLY public.users
 -- PostgreSQL database dump complete
 --
 
-\unrestrict EOgo65ArfeaNpCumpWXlXK7Ij3GcQw9vZNKsEYYuOaB5ujKi1gkQJgEsBlCOjJ3
 

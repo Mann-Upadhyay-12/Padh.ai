@@ -1,14 +1,19 @@
-import { ArrowUp, Paperclip, Mic, Image as ImageIcon } from "lucide-react";
+import { ArrowUp, Paperclip, Mic, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { promptSuggestions, type PromptSuggestion } from "@/lib/data";
 import { useState, useRef } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useLocation } from "wouter";
+import { useToast } from "@/hooks/use-toast";
+import axios from "axios";
 
-function PromptPill({ prompt, onClick }: { prompt: PromptSuggestion; onClick: () => void }) {
+function PromptPill({ prompt, onClick, disabled }: { prompt: PromptSuggestion; onClick: () => void, disabled?: boolean }) {
   return (
     <Button
       variant="outline"
       size="sm"
       onClick={onClick}
+      disabled={disabled}
       className="rounded-full text-xs font-normal hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-colors"
       data-testid={`button-prompt-${prompt.id}`}
     >
@@ -18,15 +23,14 @@ function PromptPill({ prompt, onClick }: { prompt: PromptSuggestion; onClick: ()
 }
 
 export function HeroSection() {
-  // Extract stats as variables for easy backend integration
-  // const documentsProcessed = "10K+";
-  // const accuracyRate = "95%";
-  // const questionsAnswered = "5M+";
-
   const [inputValue, setInputValue] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { user, authorizedFetch } = useAuth();
+  const [, navigate] = useLocation();
+  const { toast } = useToast();
 
   const handlePromptClick = (text: string) => {
     setInputValue(text);
@@ -34,7 +38,54 @@ export function HeroSection() {
   };
 
   const handleFileSelect = () => {
+    if (!user) {
+      navigate("/login");
+      return;
+    }
     fileInputRef.current?.click();
+  };
+
+  const handleFileUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0 || !user) return;
+
+    setIsSubmitting(true);
+    const file = files[0];
+
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('user_id', user.id);
+      formData.append('title', file.name);
+      formData.append('is_public', 'false');
+
+      toast({
+        title: "Uploading document",
+        description: `Processing ${file.name}...`,
+      });
+
+      await axios.post('/api/pdfs/upload', formData, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+
+      toast({
+        title: "Upload successful",
+        description: "Your document is ready for study.",
+      });
+      
+      navigate("/library");
+    } catch (error) {
+      console.error('Upload error:', error);
+      toast({
+        title: "Upload failed",
+        description: "Could not process document. Ensure you have teacher/admin permissions.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -49,15 +100,47 @@ export function HeroSection() {
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
     setIsDragging(false);
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      console.log("Files dropped:", files);
+    if (!user) {
+      navigate("/login");
+      return;
     }
+    handleFileUpload(e.dataTransfer.files);
   };
 
-  const handleSubmit = () => {
-    if (inputValue.trim()) {
-      console.log("Submitting:", inputValue);
+  const handleSubmit = async () => {
+    if (!inputValue.trim()) return;
+    
+    if (!user) {
+      navigate("/login");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      // Send initial message to chat service
+      const response = await authorizedFetch('/api/pdfs/chat', {
+        method: 'POST',
+        body: JSON.stringify({
+          message: inputValue,
+          documentId: "general",
+          sessionId: "general"
+        })
+      });
+
+      if (!response.ok) throw new Error('Chat failed');
+      
+      // Store initial query to show in the next page or just navigate
+      // For now, let's navigate to focus mode which has the chat interface
+      navigate("/mode/focus");
+    } catch (error) {
+      console.error('Submit error:', error);
+      toast({
+        title: "Service Error",
+        description: "Could not connect to AI assistant.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -104,8 +187,9 @@ export function HeroSection() {
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             onKeyDown={handleKeyDown}
+            disabled={isSubmitting}
             placeholder="Ask anything or upload a file to get started..."
-            className="min-h-[140px] w-full resize-none rounded-lg bg-transparent px-6 py-5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
+            className="min-h-[140px] w-full resize-none rounded-lg bg-transparent px-6 py-5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:opacity-50"
             data-testid="input-chat"
           />
 
@@ -118,12 +202,13 @@ export function HeroSection() {
                 multiple
                 accept=".pdf,.doc,.docx,.txt"
                 className="hidden"
-                onChange={(e) => console.log("Files selected:", e.target.files)}
+                onChange={(e) => handleFileUpload(e.target.files)}
               />
               <Button
                 variant="ghost"
                 size="icon"
                 onClick={handleFileSelect}
+                disabled={isSubmitting}
                 className="h-9 w-9 rounded-lg hover:bg-secondary"
                 data-testid="button-attach"
               >
@@ -132,6 +217,7 @@ export function HeroSection() {
               <Button
                 variant="ghost"
                 size="icon"
+                disabled={isSubmitting}
                 className="h-9 w-9 rounded-lg hover:bg-secondary"
               >
                 <ImageIcon className="h-5 w-5 text-muted-foreground" />
@@ -139,6 +225,7 @@ export function HeroSection() {
               <Button
                 variant="ghost"
                 size="icon"
+                disabled={isSubmitting}
                 className="h-9 w-9 rounded-lg hover:bg-secondary"
               >
                 <Mic className="h-5 w-5 text-muted-foreground" />
@@ -150,10 +237,10 @@ export function HeroSection() {
               size="icon"
               onClick={handleSubmit}
               className="h-10 w-10 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-              disabled={!inputValue.trim()}
+              disabled={!inputValue.trim() || isSubmitting}
               data-testid="button-send"
             >
-              <ArrowUp className="h-5 w-5" />
+              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
             </Button>
           </div>
         </div>
@@ -168,6 +255,7 @@ export function HeroSection() {
               <PromptPill
                 key={prompt.id}
                 prompt={prompt}
+                disabled={isSubmitting}
                 onClick={() => handlePromptClick(prompt.text)}
               />
             ))}

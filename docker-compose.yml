@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  backend:
+    build: ./backend
+    container_name: unpadh-backend
+    # Use host networking so the container can reach localhost:11434 (Ollama) effortlessly on Linux
+    network_mode: "host"
+    volumes:
+      # Mount the codebase so live reloading (uvicorn --reload) works
+      - ./backend:/app
+    environment:
+      # Inherit all standard environment variables, but specifically enforce Ollama
+      - PRIMARY_PROVIDER=ollama

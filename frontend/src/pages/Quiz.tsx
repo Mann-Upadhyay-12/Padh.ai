@@ -1,4 +1,4 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useLocation, useParams } from "wouter";
 import { ArrowLeft, Check, X, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -12,65 +12,14 @@ interface Question {
   explanation?: string;
 }
 
-const mockQuestions: Question[] = [
-  {
-    id: "1",
-    type: "mcq",
-    question: "What is the Heisenberg Uncertainty Principle?",
-    options: [
-      "Energy cannot be created or destroyed",
-      "You cannot know position and momentum simultaneously with precision",
-      "Light travels at a constant speed",
-      "Matter and energy are equivalent"
-    ],
-    correctAnswer: 1,
-    explanation: "The Heisenberg Uncertainty Principle states that you cannot simultaneously know the exact position and momentum of a particle."
-  },
-  {
-    id: "2",
-    type: "mcq",
-    question: "What does E=mc² represent?",
-    options: [
-      "Force equals mass times acceleration",
-      "Energy-mass equivalence",
-      "Electromagnetic induction",
-      "Entropy formula"
-    ],
-    correctAnswer: 1,
-    explanation: "E=mc² shows that energy and mass are interchangeable; they are different forms of the same thing."
-  },
-  {
-    id: "3",
-    type: "fillblank",
-    question: "The speed of light in vacuum is approximately _____ meters per second.",
-    correctAnswer: "3 x 10^8",
-    explanation: "Light travels at approximately 299,792,458 m/s, commonly rounded to 3 × 10⁸ m/s."
-  },
-  {
-    id: "4",
-    type: "mcq",
-    question: "Which particle is responsible for electromagnetic force?",
-    options: [
-      "Gluon",
-      "W boson",
-      "Photon",
-      "Graviton"
-    ],
-    correctAnswer: 2,
-    explanation: "Photons are the force carriers (gauge bosons) for electromagnetic interactions."
-  },
-  {
-    id: "5",
-    type: "fillblank",
-    question: "Planck's constant has a value of approximately 6.626 × 10^-34 _____.",
-    correctAnswer: "J·s",
-    explanation: "Planck's constant is measured in Joule-seconds (J·s)."
-  }
-];
+import { api } from "@/lib/api_client";
 
 export default function Quiz() {
   const [, navigate] = useLocation();
   const params = useParams();
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
   const [fillAnswer, setFillAnswer] = useState("");
@@ -78,8 +27,45 @@ export default function Quiz() {
   const [answers, setAnswers] = useState<(number | string | null)[]>([]);
   const [quizComplete, setQuizComplete] = useState(false);
 
-  const currentQuestion = mockQuestions[currentIndex];
-  const progress = ((currentIndex + 1) / mockQuestions.length) * 100;
+  // Fetch dynamic questions from AI backend
+  React.useEffect(() => {
+    async function loadQuiz() {
+      try {
+        const response = await api.generateQuestions(
+          params.courseId ? `Content from course ${params.courseId}` : "Quantum Physics Fundamentals", 
+          { count: 5, difficulty_target: 0.7 }
+        );
+        // Map the backend QuestionItem to the frontend Question interface
+        const formatted = response.questions.map((q: any, index: number) => ({
+          id: String(index),
+          type: q.type === "objective" ? "mcq" : "fillblank",
+          question: q.question,
+          options: q.options || [],
+          correctAnswer: q.type === "objective" ? q.correct_index : q.explanation, // Assume explanation has the expected answer or it's handled differently
+          explanation: q.explanation
+        }));
+        setQuestions(formatted);
+      } catch (e) {
+        console.error(e);
+        // Fallback for safety if backend is down
+        setQuestions([
+          {
+             id: "1", type: "mcq", question: "Backend failed to load. Is it running?", options: ["Yes", "No"], correctAnswer: 1, explanation: "We need the AI backend for dynamic questions."
+          }
+        ]);
+      } finally {
+        setIsLoading(false);
+      }
+    }
+    loadQuiz();
+  }, [params.courseId]);
+
+  if (isLoading) {
+    return <div className="flex bg-background items-center justify-center min-h-screen text-muted-foreground animate-pulse">Generating Dynamic Quiz with AI...</div>;
+  }
+
+  const currentQuestion = questions[currentIndex];
+  const progress = ((currentIndex + 1) / questions.length) * 100;
 
   const handleSubmitAnswer = () => {
     const answer = currentQuestion.type === "fillblank" ? fillAnswer : selectedAnswer;
@@ -88,7 +74,7 @@ export default function Quiz() {
   };
 
   const handleNext = () => {
-    if (currentIndex < mockQuestions.length - 1) {
+    if (currentIndex < questions.length - 1) {
       setCurrentIndex(currentIndex + 1);
       setSelectedAnswer(null);
       setFillAnswer("");
@@ -121,7 +107,7 @@ export default function Quiz() {
 
   const getScore = () => {
     return answers.filter((answer, idx) => {
-      const q = mockQuestions[idx];
+      const q = questions[idx];
       if (q.type === "fillblank") {
         return checkFillBlank(String(answer || ''), String(q.correctAnswer));
       }
@@ -131,7 +117,7 @@ export default function Quiz() {
 
   if (quizComplete) {
     const score = getScore();
-    const percentage = Math.round((score / mockQuestions.length) * 100);
+    const percentage = Math.round((score / questions.length) * 100);
 
     return (
       <div className="flex-1 overflow-y-auto">
@@ -140,12 +126,12 @@ export default function Quiz() {
           <div className="mb-8">
             <div className="text-6xl font-medium mb-2">{percentage}%</div>
             <p className="text-muted-foreground">
-              You got {score} out of {mockQuestions.length} correct
+              You got {score} out of {questions.length} correct
             </p>
           </div>
 
           <div className="space-y-3 mb-8">
-            {mockQuestions.map((q, idx) => {
+            {questions.map((q: Question, idx: number) => {
               const answer = answers[idx];
               const correct = q.type === "fillblank"
                 ? checkFillBlank(String(answer || ''), String(q.correctAnswer))
@@ -200,8 +186,8 @@ export default function Quiz() {
             <ArrowLeft className="h-4 w-4" />
             Back to Course
           </button>
-          <span className="text-sm text-muted-foreground">
-            Question {currentIndex + 1} of {mockQuestions.length}
+            <span className="text-sm text-muted-foreground">
+            Question {currentIndex + 1} of {questions.length}
           </span>
         </div>
         <div className="h-1 bg-muted">
@@ -307,7 +293,7 @@ export default function Quiz() {
             </Button>
           ) : (
             <Button onClick={handleNext}>
-              {currentIndex < mockQuestions.length - 1 ? (
+              {currentIndex < questions.length - 1 ? (
                 <>
                   Next Question
                   <ChevronRight className="h-4 w-4 ml-1" />

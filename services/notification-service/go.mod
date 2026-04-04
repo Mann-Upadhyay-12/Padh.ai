@@ -1,5 +1,5 @@
 module notification-service
 
-go 1.25.4
+go 1.22
 
-require github.com/gorilla/mux v1.8.1 // indirect
+require github.com/gorilla/mux v1.8.1
