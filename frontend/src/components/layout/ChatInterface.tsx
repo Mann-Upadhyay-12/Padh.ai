@@ -1,6 +1,8 @@
-import { useState, useRef, useEffect } from "react";
-import { Send, MessageSquare } from "lucide-react";
+import { useState, useRef, useEffect, forwardRef, useImperativeHandle } from "react";
+import { Send, MessageSquare, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 
 interface Message {
   id: number;
@@ -14,18 +16,32 @@ interface ChatInterfaceProps {
   placeholder?: string;
   onSendMessage?: (message: string) => Promise<any>;
   addBotMessage?: string;
+  alertMessage?: string;
+  onCloseAlert?: () => void;
 }
 
-export default function ChatInterface({
+const ChatInterface = forwardRef(({
   title = "Chat",
   placeholder = "Ask me anything...",
   onSendMessage,
   addBotMessage,
-}: ChatInterfaceProps) {
+  alertMessage,
+  onCloseAlert,
+}: ChatInterfaceProps, ref) => {
   const [messages, setMessages] = useState<Message[]>([]);
   const [inputValue, setInputValue] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  useImperativeHandle(ref, () => ({
+    sendMessage: (text: string) => {
+      setInputValue(text);
+      // We need to wait for state update or use current value
+      // But handleSendMessage uses inputValue.
+      // Better: refactor handleSendMessage to accept an optional text parameter.
+      triggerSendMessage(text);
+    }
+  }));
 
   useEffect(() => {
     if (addBotMessage) {
@@ -40,21 +56,22 @@ export default function ChatInterface({
 
   useEffect(() => {
     if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+      scrollAreaRef.current.scrollTo({
+        top: scrollAreaRef.current.scrollHeight,
+        behavior: 'smooth'
+      });
     }
   }, [messages, isLoading]);
 
-  const handleSendMessage = async () => {
-    if (!inputValue.trim() || isLoading) return;
+  const triggerSendMessage = async (text: string) => {
+    if (!text.trim() || isLoading) return;
 
     const userMessage: Message = {
       id: Date.now(),
-      text: inputValue,
+      text: text,
       sender: "user",
     };
     setMessages((prev) => [...prev, userMessage]);
-    const currentInput = inputValue;
-    setInputValue("");
     setIsLoading(true);
 
     try {
@@ -62,16 +79,12 @@ export default function ChatInterface({
       let botThinking: string | undefined;
 
       if (onSendMessage) {
-        const result = await onSendMessage(currentInput);
-        console.log("ChatInterface received result:", result);
+        const result = await onSendMessage(text);
         if (typeof result === "string") {
           botResponse = result;
         } else {
-          // Alignment with TutorChatResponse: use .answer
-          botResponse = result.answer || result.response || result.message || (result ? JSON.stringify(result) : "Received empty response from AI.");
+          botResponse = result.answer || result.response || result.message || (result ? JSON.stringify(result) : "Received empty response.");
           botThinking = result.thinking;
-          
-          // Optionally append follow-ups if they exist
           if (result.suggested_follow_ups && result.suggested_follow_ups.length > 0) {
             botResponse += "\n\n**Follow-up questions:**\n- " + result.suggested_follow_ups.join("\n- ");
           }
@@ -100,6 +113,12 @@ export default function ChatInterface({
     }
   };
 
+  const handleSendMessage = () => {
+    const text = inputValue;
+    setInputValue("");
+    triggerSendMessage(text);
+  };
+
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
@@ -108,13 +127,26 @@ export default function ChatInterface({
   };
 
   return (
-    <div className="flex flex-col bg-background h-full overflow-hidden rounded-lg border border-border">
+    <div className="flex flex-col bg-background h-full overflow-hidden rounded-lg border border-border transition-all shadow-sm">
       {title && (
-        <div className="bg-card/30 backdrop-blur-lg border-b border-border px-6 py-4 flex-shrink-0">
+        <div className="bg-card/30 backdrop-blur-lg border-b border-border px-6 py-4 flex-shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <MessageSquare className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{title}</h2>
           </div>
+        </div>
+      )}
+
+      {alertMessage && (
+        <div className="px-4 py-2 bg-primary/5 dark:bg-primary/10 border-b border-primary/20 animate-in fade-in slide-in-from-top-4 duration-300">
+           <Alert variant="default" className="border-none bg-transparent py-2">
+             <AlertDescription className="text-xs flex items-center justify-between gap-4">
+                <span className="text-primary font-medium">{alertMessage}</span>
+                <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCloseAlert}>
+                   <X className="w-3 h-3" />
+                </Button>
+             </AlertDescription>
+           </Alert>
         </div>
       )}
 
@@ -134,12 +166,12 @@ export default function ChatInterface({
             <div
               key={message.id}
               className={cn(
-                "flex flex-col gap-2",
+                "flex flex-col gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300",
                 message.sender === "user" ? "items-end" : "items-start"
               )}
             >
               {message.thinking && (
-                <div className="max-w-[85%] mb-1">
+                <div className="max-w-[90%] mb-1">
                   <details className="group bg-muted/30 rounded-xl overflow-hidden border border-border/50">
                     <summary className="cursor-pointer px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted/50 transition-colors list-none flex items-center gap-2">
                       <div className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse" />
@@ -154,24 +186,24 @@ export default function ChatInterface({
               )}
               <div
                 className={cn(
-                  "max-w-[85%] rounded-2xl px-4 py-2.5 shadow-sm",
+                  "max-w-[90%] rounded-2xl px-4 py-2.5 shadow-sm",
                   message.sender === "user"
                     ? "bg-primary text-primary-foreground"
                     : "bg-muted text-muted-foreground"
                 )}
               >
-                <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</p>
+                <div className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</div>
               </div>
             </div>
           ))
         )}
         {isLoading && (
-          <div className="flex items-start gap-3 justify-start">
+          <div className="flex items-start gap-3 justify-start animate-in fade-in duration-200">
             <div className="bg-muted text-muted-foreground rounded-2xl px-4 py-2.5">
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-pulse delay-75" />
-                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-pulse delay-150" />
-                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-pulse delay-300" />
+                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce delay-75" />
+                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce delay-150" />
+                <div className="w-2 h-2 bg-foreground/50 rounded-full animate-bounce delay-300" />
               </div>
             </div>
           </div>
@@ -184,14 +216,14 @@ export default function ChatInterface({
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             placeholder={placeholder}
             disabled={isLoading}
-            className="w-full pl-4 pr-12 py-3 bg-muted rounded-full focus:outline-none focus:ring-2 focus:ring-ring/50 focus:border-transparent disabled:bg-muted/50 disabled:cursor-not-allowed text-foreground placeholder:text-muted-foreground/80"
+            className="w-full pl-4 pr-12 py-3 bg-muted rounded-full focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary/50 transition-all disabled:bg-muted/50 disabled:cursor-not-allowed text-foreground placeholder:text-muted-foreground/80"
           />
           <button
             onClick={handleSendMessage}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-primary-foreground rounded-full hover:bg-primary/90 transition-colors disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-primary-foreground rounded-full hover:shadow-lg hover:scale-105 transition-all disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
             disabled={!inputValue.trim() || isLoading}
           >
             <Send className="w-5 h-5" />
@@ -200,4 +232,7 @@ export default function ChatInterface({
       </div>
     </div>
   );
-}
+});
+
+ChatInterface.displayName = "ChatInterface";
+export default ChatInterface;

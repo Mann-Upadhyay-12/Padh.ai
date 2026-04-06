@@ -1,4 +1,4 @@
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "@/lib/QueryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -92,6 +92,22 @@ function Router() {
   );
 }
 
+function LayoutWrapper({ children }: { children: React.ReactNode }) {
+  const [location] = useLocation();
+  const isAuthPage = location === "/login" || location === "/temp-signup";
+
+  return (
+    <div className="flex min-h-screen flex-col bg-background">
+      {!isAuthPage && <Header />}
+      <main className="flex flex-1 flex-col">
+        {children}
+      </main>
+      {!isAuthPage && <CommandPalette />}
+      <Toaster />
+    </div>
+  );
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -99,14 +115,9 @@ function App() {
         <AuthProvider>
             <TooltipProvider>
               <KeyboardShortcutsProvider>
-                <div className="flex min-h-screen flex-col bg-background">
-                  <Header />
-                  <main className="flex flex-1 flex-col">
-                    <Router />
-                  </main>
-                </div>
-                <CommandPalette />
-                <Toaster />
+                <LayoutWrapper>
+                  <Router />
+                </LayoutWrapper>
               </KeyboardShortcutsProvider>
             </TooltipProvider>
         </AuthProvider>

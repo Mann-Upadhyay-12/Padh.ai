@@ -60,6 +60,29 @@ export default function Flashcards() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [semanticFeedback, setSemanticFeedback] = useState<any>(null);
 
+  const [cards, setCards] = useState<any[]>(mockCards);
+  const [isLoading, setIsLoading] = useState(false);
+
+  import('react').then(R => {
+    R.useEffect(() => {
+      const searchParams = new URLSearchParams(window.location.search);
+      const topicQuery = searchParams.get("topic");
+      if (topicQuery) {
+        setIsLoading(true);
+        setSelectedDeck(1); // Force open state
+        api.generateFlashcards(topicQuery, 5).then((res: any) => {
+          const formatted = res.cards.map((c: any, i: number) => ({
+            id: i + 1,
+            front: c.front,
+            back: c.back
+          }));
+          setCards(formatted);
+        }).catch((e: any) => console.error(e))
+          .finally(() => setIsLoading(false));
+      }
+    }, []);
+  });
+
   const handleVerify = async () => {
     setIsVerifying(true);
     try {
@@ -87,7 +110,7 @@ export default function Flashcards() {
       setIsFlipped(false);
       setTypedAnswer("");
       setSemanticFeedback(null);
-      if (currentCardIndex < mockCards.length - 1) {
+      if (currentCardIndex < cards.length - 1) {
         setCurrentCardIndex(prev => prev + 1);
       } else {
         setCurrentCardIndex(0);
@@ -95,7 +118,11 @@ export default function Flashcards() {
     }, 300);
   };
 
-  const currentCard = mockCards[currentCardIndex];
+  const currentCard = cards[currentCardIndex];
+
+  if (isLoading) {
+    return <div className="flex bg-background items-center justify-center min-h-screen text-muted-foreground animate-pulse">Generating Custom Flashcards...</div>;
+  }
 
   if (!selectedDeck) {
     return (
@@ -215,7 +242,7 @@ export default function Flashcards() {
               
               <div className="flex items-center gap-2">
                 <Star className="w-5 h-5 text-yellow-500" />
-                <span className="text-lg font-bold">{cardsReviewed}/{mockCards.length}</span>
+                <span className="text-lg font-bold">{cardsReviewed}/{cards.length}</span>
               </div>
             </div>
           </div>
@@ -229,9 +256,9 @@ export default function Flashcards() {
           <div
             className="w-full mb-8"
           >
-            <Progress value={(currentCardIndex / mockCards.length) * 100} className="h-3" />
+            <Progress value={(currentCardIndex / cards.length) * 100} className="h-3" />
             <p className="text-center mt-2 text-sm text-muted-foreground">
-              Card {currentCardIndex + 1} of {mockCards.length}
+              Card {currentCardIndex + 1} of {cards.length}
             </p>
           </div>
 

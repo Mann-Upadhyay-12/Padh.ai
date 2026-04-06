@@ -31,9 +31,13 @@ YOU MUST RESPOND WITH VALID JSON ONLY. Use exactly this schema:
 }
 Return ONLY the JSON."""
 
+        content_msg = f"Source material:\n{request.source_material}"
+        if getattr(request, "source_context", None):
+            content_msg += f"\n\nAdditional Reference Document Context:\n{request.source_context}"
+
         messages = [
             SystemMessage(content=system_prompt),
-            HumanMessage(content=f"Source material:\n{request.source_material}")
+            HumanMessage(content=content_msg)
         ]
 
         try:

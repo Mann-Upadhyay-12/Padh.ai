@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import { 
   Upload, 
   X, 
@@ -32,6 +33,8 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { cn } from "@/lib/utils";
 import ChatInterface from "@/components/layout/ChatInterface";
 import { getTopicData, type Topic, type Course } from "@/lib/data";
 import { useAuth } from "@/hooks/use-auth";
@@ -40,7 +43,7 @@ import axios from "axios";
 interface PDFViewerProps {
   pdfUrl: string | null;
   onSectionVisible?: (sectionId: string) => void;
-  onScrollSpeedAlert?: (sectionName: string, speed: number) => void;
+  onScrollSpeedAlert?: (sectionName: string, speed: number, sectionId?: string) => void;
   sections?: any[];
   authToken?: string | null;
 }
@@ -237,7 +240,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
                     // Report speed in a more relatable way if it's extreme
                     const displaySpeed = wordsPerSecond > 1000 ? `${Math.round(wordsPerSecond/100)*100}+` : wordsPerSecond;
                     
-                    onScrollSpeedAlert?.(sectionName, displaySpeed as any);
+                    onScrollSpeedAlert?.(sectionName, displaySpeed as any, currentSection.section_id);
                     lastAlertTime.current = currentTime;
                 }
             }
@@ -335,12 +338,33 @@ const VideoViewer = ({ videoUrl, authToken }: { videoUrl: string | null, authTok
   );
 };
 
-const QuizView = ({ onBack }: { onBack: () => void }) => {
+const QuizView = ({ questions: initialQuestions, onBack }: { questions?: any[], onBack: () => void }) => {
     const [step, setStep] = useState(0);
-    const questions = [
-        { q: "What is the primary law governing heat transfer?", options: ["Newton's First Law", "Zeroth Law", "Second Law of Thermo", "Ohm's Law"] },
-        { q: "Which material has the highest thermal conductivity?", options: ["Wood", "Copper", "Air", "Plastic"] }
+    const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
+    const [showFeedback, setShowFeedback] = useState(false);
+    
+    const defaultQuestions = [
+        { q: "What is the primary law governing heat transfer?", options: ["Newton's First Law", "Zeroth Law", "Second Law of Thermo", "Ohm's Law"], correct: 2 },
+        { q: "Which material has the highest thermal conductivity?", options: ["Wood", "Copper", "Air", "Plastic"], correct: 1 }
     ];
+
+    const questions = initialQuestions || defaultQuestions;
+    const currentQ = questions[step];
+
+    const handleAnswer = (idx: number) => {
+        setSelectedOpt(idx);
+        setShowFeedback(true);
+    };
+
+    const handleNext = () => {
+        if (step < questions.length - 1) {
+            setStep(s => s + 1);
+            setSelectedOpt(null);
+            setShowFeedback(false);
+        } else {
+            onBack();
+        }
+    };
 
     return (
         <div className="flex-1 flex flex-col bg-background p-8">
@@ -353,14 +377,31 @@ const QuizView = ({ onBack }: { onBack: () => void }) => {
             </div>
             
             <div className="max-w-2xl mx-auto w-full space-y-8">
-                <div className="text-xl font-medium">{questions[step].q}</div>
+                <div className="text-xl font-medium">{currentQ.q || currentQ.question}</div>
                 <div className="grid gap-4">
-                    {questions[step].options.map((opt, i) => (
-                        <Button key={i} variant="outline" className="justify-start h-14 px-6 text-lg hover:border-primary" onClick={() => step < questions.length - 1 ? setStep(s => s + 1) : onBack()}>
+                    {(currentQ.options || []).map((opt: string, i: number) => (
+                        <Button 
+                            key={i} 
+                            variant={selectedOpt === i ? (i === currentQ.correct ? "default" : "destructive") : "outline"}
+                            className="justify-start h-14 px-6 text-lg transition-all" 
+                            onClick={() => !showFeedback && handleAnswer(i)}
+                            disabled={showFeedback && selectedOpt !== i}
+                        >
                             {opt}
                         </Button>
                     ))}
                 </div>
+
+                {showFeedback && (
+                    <div className="pt-6 flex flex-col items-center gap-4">
+                        <p className={selectedOpt === currentQ.correct ? "text-green-500 font-bold" : "text-destructive font-bold"}>
+                            {selectedOpt === currentQ.correct ? "✓ Correct!" : "✗ Incorrect. The right answer was " + currentQ.options[currentQ.correct]}
+                        </p>
+                        <Button onClick={handleNext} className="w-full">
+                            {step < questions.length - 1 ? "Next Question" : "Finish Quiz"}
+                        </Button>
+                    </div>
+                )}
             </div>
         </div>
     );
@@ -374,15 +415,60 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   const [topic, setTopic] = useState<Topic | null>(null);
   const [course, setCourse] = useState<Course | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+  const [test, setTest] = useState<any>(null);
   const [aiAlertMessage, setAiAlertMessage] = useState<string>("");
   const { user, authorizedFetch } = useAuth();
+  
+  // Get query from URL
+  const searchParams = new URLSearchParams(window.location.search);
+  const initialQuery = searchParams.get('q');
+  const [hasStartedInitialQuery, setHasStartedInitialQuery] = useState(false);
+  const chatRef = useRef<{ sendMessage: (msg: string) => void } | null>(null);
 
-  const handleScrollAlert = useCallback((sectionName: string, speed: number | string) => {
-    setAiAlertMessage(`Whoa! You're moving through "${sectionName}" pretty fast (about ${speed} words/sec). Did you miss something important? I can summarize this part for you if you'd like!`);
+  useEffect(() => {
+    if (initialQuery && !hasStartedInitialQuery && user) {
+      // Small delay to ensure chat is ready
+      const timer = setTimeout(() => {
+        if (chatRef.current) {
+          chatRef.current.sendMessage(initialQuery);
+          setHasStartedInitialQuery(true);
+        }
+      }, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [initialQuery, hasStartedInitialQuery, user]);
+
+  const [attentionCheck, setAttentionCheck] = useState<{ question: string, expectedAnswer: string } | null>(null);
+  const [showAttentionOverlay, setShowAttentionOverlay] = useState(false);
+  const [attentionInput, setAttentionInput] = useState("");
+  const [isVerifyingAttention, setIsVerifyingAttention] = useState(false);
+  const [attentionFeedback, setAttentionFeedback] = useState<string | null>(null);
+
+  const handleScrollAlert = useCallback(async (sectionName: string, speed: number | string, sectionId?: string) => {
+    // Prevent multiple simultaneous checks
+    if (showAttentionOverlay) return;
+
+    setAiAlertMessage(`Whoa! You're moving through "${sectionName}" pretty fast (about ${speed} words/sec). Did you miss something important? I'm generating a quick check for you...`);
     
-    // Clear message after a short delay so it can be re-triggered
-    setTimeout(() => setAiAlertMessage(""), 1000);
-  }, []);
+    try {
+      // Find the content for this section to send to AI
+      const sectionContent = topic?.pdfs?.flatMap(p => p.sections || []).find(s => s.section_id === sectionId)?.content_text || sectionName;
+      
+      const response = await api.generateAttentionCheck(sectionContent);
+      if (response && response.check_question) {
+        setAttentionCheck({
+          question: response.check_question,
+          expectedAnswer: response.expected_answer
+        });
+        setShowAttentionOverlay(true);
+        setAiAlertMessage(""); // Clear alert once quiz is ready
+      }
+    } catch (err) {
+      console.error("Failed to generate attention check:", err);
+      // Fallback: just clear alert
+      setTimeout(() => setAiAlertMessage(""), 2000);
+    }
+  }, [topic, showAttentionOverlay]);
   
   const [isUploadOpen, setIsUploadOpen] = useState(false);
   const [uploadType, setUploadType] = useState<'pdf' | 'video' | 'text'>('pdf');
@@ -427,6 +513,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
       getTopicData(params.courseId, params.stepId).then((data) => {
         setTopic(data.topic);
         setCourse(data.course);
+        setTest(data.test);
         if (data.topic.pdfs && data.topic.pdfs.length > 0) {
             setPdfUrl(data.topic.pdfs[0].url);
             setFileName(data.topic.pdfs[0].filename);
@@ -487,7 +574,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
       formData.append('title', uploadTitle || (selectedFile ? selectedFile.name : 'Raw Note'));
       formData.append('is_public', 'false');
 
-      const response = await axios.post('/api/pdfs/upload', formData, {
+      await axios.post('/api/pdfs/upload', formData, {
         headers: {
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'multipart/form-data'
@@ -528,8 +615,101 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
       setActiveActiveView('focus');
   };
 
+  const handleVerifyAttention = async () => {
+    if (!attentionCheck || !attentionInput.trim()) return;
+    
+    setIsVerifyingAttention(true);
+    setAttentionFeedback(null);
+    try {
+      // Use semantic verification
+      const result = await api.verifyFlashcard(attentionInput, attentionCheck.expectedAnswer);
+      if (result.is_correct || result.accuracy_score > 0.7) {
+        setAttentionFeedback("Correct! You can proceed.");
+        setTimeout(() => {
+          setShowAttentionOverlay(false);
+          setAttentionCheck(null);
+          setAttentionInput("");
+          setAttentionFeedback(null);
+        }, 1500);
+      } else {
+        setAttentionFeedback(result.feedback || "That's not quite right. Try again!");
+      }
+    } catch (err) {
+      console.error("Verification error:", err);
+      // Fallback: simple inclusion check if AI fails
+      if (attentionInput.toLowerCase().includes(attentionCheck.expectedAnswer.toLowerCase().split(' ')[0])) {
+        setShowAttentionOverlay(false);
+      } else {
+        setAttentionFeedback("Hmm, I couldn't verify that. Check your answer again.");
+      }
+    } finally {
+      setIsVerifyingAttention(false);
+    }
+  };
+
   return (
-    <div className="flex h-screen bg-background overflow-hidden font-sans">
+    <div className="flex h-screen bg-background overflow-hidden font-sans relative">
+        {/* Attention Check Overlay */}
+        <AnimatePresence>
+            {showAttentionOverlay && attentionCheck && (
+                <motion.div 
+                    initial={{ opacity: 0 }} 
+                    animate={{ opacity: 1 }} 
+                    exit={{ opacity: 0 }}
+                    className="absolute inset-0 z-[100] bg-background/80 backdrop-blur-md flex items-center justify-center p-6"
+                >
+                    <motion.div 
+                        initial={{ scale: 0.9, y: 20 }}
+                        animate={{ scale: 1, y: 0 }}
+                        className="max-w-md w-full bg-card border border-border shadow-2xl p-8 rounded-2xl space-y-6"
+                    >
+                        <div className="flex items-center gap-3 text-primary mb-2">
+                            <Sparkles className="w-6 h-6" />
+                            <h2 className="text-xl font-bold uppercase tracking-tight">Attention Check</h2>
+                        </div>
+                        
+                        <p className="text-lg font-medium leading-relaxed">
+                            {attentionCheck.question}
+                        </p>
+                        
+                        <div className="space-y-4">
+                            <textarea 
+                                value={attentionInput}
+                                onChange={(e) => setAttentionInput(e.target.value)}
+                                placeholder="Type your answer here..."
+                                className="w-full h-32 p-4 rounded-xl border border-border bg-muted/30 focus:ring-2 focus:ring-primary outline-none transition-all resize-none text-sm"
+                            />
+                            
+                            {attentionFeedback && (
+                                <Alert variant={attentionFeedback.includes("Correct") ? "default" : "destructive"} className="py-2 px-3">
+                                    <AlertDescription className="text-xs">
+                                        {attentionFeedback}
+                                    </AlertDescription>
+                                </Alert>
+                            )}
+
+                            <Button 
+                                onClick={handleVerifyAttention} 
+                                className="w-full h-12 text-md font-bold"
+                                disabled={isVerifyingAttention || !attentionInput.trim()}
+                            >
+                                {isVerifyingAttention ? (
+                                    <span className="flex items-center gap-2">
+                                        <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
+                                        Verifying...
+                                    </span>
+                                ) : "Submit Answer"}
+                            </Button>
+                        </div>
+                        
+                        <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest">
+                            Progress locked until verification
+                        </p>
+                    </motion.div>
+                </motion.div>
+            )}
+        </AnimatePresence>
+
         {/* Mini Sidebar */}
         <div className="w-16 flex-shrink-0 border-r border-border bg-card flex flex-col items-center py-4 space-y-4">
             <Button 
@@ -810,7 +990,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     </div>
                 )}
 
-                {activeView === 'quiz' && <QuizView onBack={() => setActiveActiveView('tests')} />}
+                {activeView === 'quiz' && <QuizView questions={test?.questions} onBack={() => setActiveActiveView('tests')} />}
             </div>
 
             {/* Right Pane: AI Assistant */}

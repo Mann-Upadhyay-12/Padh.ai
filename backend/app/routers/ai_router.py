@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File
 from typing import Dict, Any
 
 from app.schemas.ai_schemas import (
@@ -11,7 +11,9 @@ from app.schemas.ai_schemas import (
     AttentionCheckRequest, AttentionCheckResponse,
     WhatNextRequest, WhatNextResponse,
     FlashcardCheckRequest, FlashcardCheckResponse,
-    DocIndexRequest, DocIndexResponse
+    DocIndexRequest, DocIndexResponse,
+    FlashcardsGenRequest, FlashcardsGenResponse,
+    MindMapGenRequest, MindMapGenResponse
 )
 
 from app.services.notes_service import NotesService
@@ -24,6 +26,8 @@ from app.services.attention_service import AttentionService
 from app.services.recommendation_service import RecommendationService
 from app.services.flashcard_service import FlashcardService
 from app.services.indexing_service import IndexingService
+from app.services.mindmap_service import MindMapService
+from app.services.ingestion_service import IngestionService
 
 router = APIRouter(prefix="/api/v1/ai", tags=["Core AI Services"])
 
@@ -38,44 +42,59 @@ services = {
     "recommend": RecommendationService(),
     "flashcard": FlashcardService(),
     "indexing": IndexingService(),
+    "mindmap": MindMapService(),
+    "ingestion": IngestionService(),
 }
 
 @router.post("/generate-notes", response_model=NoteGenerationResponse)
-async def map_generate_notes(request: NoteGenerationRequest):
+def map_generate_notes(request: NoteGenerationRequest):
     return services["notes"].generate_notes(request)
 
+@router.post("/ingest-source")
+async def ingest_source(file: UploadFile = File(...)):
+    extracted_text = await services["ingestion"].extract_text(file)
+    return {"extracted_text": extracted_text}
+
 @router.post("/generate-questions", response_model=QuestionsResponse)
-async def map_generate_questions(request: QuestionRequest):
+def map_generate_questions(request: QuestionRequest):
     return services["questions"].generate_questions(request)
 
 @router.post("/evaluate-answer", response_model=EvaluatorFeedback)
-async def map_evaluate_answer(request: EvaluateAnswerRequest):
+def map_evaluate_answer(request: EvaluateAnswerRequest):
     return services["evaluator"].evaluate(request)
 
 @router.post("/chat", response_model=TutorChatResponse)
-async def map_chat(request: TutorChatRequest):
+def map_chat(request: TutorChatRequest):
     return services["rag"].chat(request)
 
 @router.post("/library-search", response_model=LibrarySearchResponse)
-async def map_library_search(request: LibrarySearchRequest):
+def map_library_search(request: LibrarySearchRequest):
     return services["library"].cross_doc_search(request)
 
 @router.post("/video-chapters", response_model=VideoChapterResponse)
-async def map_video_chapters(request: VideoChapterRequest):
+def map_video_chapters(request: VideoChapterRequest):
     return services["video"].generate_chapters(request)
 
 @router.post("/attention-check", response_model=AttentionCheckResponse)
-async def map_attention_check(request: AttentionCheckRequest):
+def map_attention_check(request: AttentionCheckRequest):
     return services["attention"].generate_check(request)
 
 @router.post("/recommendation", response_model=WhatNextResponse)
-async def map_recommendation(request: WhatNextRequest):
+def map_recommendation(request: WhatNextRequest):
     return services["recommend"].get_recommendation(request)
 
 @router.post("/verify-flashcard", response_model=FlashcardCheckResponse)
-async def map_verify_flashcard(request: FlashcardCheckRequest):
+def map_verify_flashcard(request: FlashcardCheckRequest):
     return services["flashcard"].verify_flashcard(request)
 
 @router.post("/index-document", response_model=DocIndexResponse)
-async def map_index_document(request: DocIndexRequest):
+def map_index_document(request: DocIndexRequest):
     return services["indexing"].index_document(request)
+
+@router.post("/generate-flashcards", response_model=FlashcardsGenResponse)
+def map_generate_flashcards(request: FlashcardsGenRequest):
+    return services["flashcard"].generate_flashcards(request)
+
+@router.post("/generate-mindmap", response_model=MindMapGenResponse)
+def map_generate_mindmap(request: MindMapGenRequest):
+    return services["mindmap"].generate_mindmap(request)

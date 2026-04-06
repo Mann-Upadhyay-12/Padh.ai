@@ -1,3 +1,4 @@
+import { motion } from "motion/react";
 import { ArrowUp, Paperclip, Mic, Image as ImageIcon, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { promptSuggestions, type PromptSuggestion } from "@/lib/data";
@@ -9,18 +10,40 @@ import axios from "axios";
 
 function PromptPill({ prompt, onClick, disabled }: { prompt: PromptSuggestion; onClick: () => void, disabled?: boolean }) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={onClick}
-      disabled={disabled}
-      className="rounded-full text-xs font-normal hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-colors"
-      data-testid={`button-prompt-${prompt.id}`}
+    <motion.div
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.95 }}
     >
-      {prompt.text}
-    </Button>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onClick}
+        disabled={disabled}
+        className="rounded-full text-xs font-normal hover:bg-primary/10 hover:text-primary hover:border-primary/50 transition-colors"
+        data-testid={`button-prompt-${prompt.id}`}
+      >
+        {prompt.text}
+      </Button>
+    </motion.div>
   );
 }
+
+const containerVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { 
+    opacity: 1, 
+    y: 0,
+    transition: {
+      duration: 0.6,
+      staggerChildren: 0.1
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0 }
+};
 
 export function HeroSection() {
   const [inputValue, setInputValue] = useState("");
@@ -118,20 +141,21 @@ export function HeroSection() {
     setIsSubmitting(true);
     try {
       // Send initial message to chat service
-      const response = await authorizedFetch('/api/pdfs/chat', {
+      // We don't strictly NEED to wait for it here if we want a fast redirect,
+      // but let's at least ensure we pass it to the next page correctly.
+      
+      // OPTIONAL: Warm up the backend
+      authorizedFetch('/api/pdfs/chat', {
         method: 'POST',
         body: JSON.stringify({
           message: inputValue,
           documentId: "general",
           sessionId: "general"
         })
-      });
+      }).catch(e => console.error("Warming up chat failed", e));
 
-      if (!response.ok) throw new Error('Chat failed');
-      
-      // Store initial query to show in the next page or just navigate
-      // For now, let's navigate to focus mode which has the chat interface
-      navigate("/mode/focus");
+      // Navigate to focus mode with the query in URL
+      navigate(`/mode/focus?q=${encodeURIComponent(inputValue)}`);
     } catch (error) {
       console.error('Submit error:', error);
       toast({
@@ -152,29 +176,34 @@ export function HeroSection() {
   };
 
   return (
-    <section className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-20">
+    <motion.section 
+      className="flex min-h-[70vh] flex-col items-center justify-center px-4 py-20"
+      initial="hidden"
+      animate="visible"
+      variants={containerVariants}
+    >
       {/* Hero Text */}
-      <div className="text-center mb-16 max-w-3xl">
+      <motion.div className="text-center mb-16 max-w-3xl" variants={itemVariants}>
         <h1 className="heading-1 text-balance">
           Your personalized{" "}
           <span className="text-primary">study buddy</span>
         </h1>
-      </div>
+      </motion.div>
 
       {/* Input Area */}
-      <div className="w-full max-w-3xl">
+      <motion.div className="w-full max-w-3xl" variants={itemVariants}>
         <div
-          className={`relative rounded-lg bg-card border-2 transition-colors ${
+          className={`relative rounded-xl bg-card border-2 transition-all duration-300 shadow-lg ${
             isDragging
-              ? "border-primary bg-primary/5"
-              : "border-border"
+              ? "border-primary bg-primary/5 scale-[1.02]"
+              : "border-border hover:border-primary/30"
           }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
           {isDragging && (
-            <div className="absolute inset-0 rounded-lg bg-primary/10 flex items-center justify-center z-10">
+            <div className="absolute inset-0 rounded-lg bg-primary/10 flex items-center justify-center z-10 backdrop-blur-sm">
               <div className="text-center">
                 <ImageIcon className="h-12 w-12 mx-auto mb-2 text-primary" />
                 <p className="text-sm font-medium text-primary">Drop your files here</p>
@@ -189,12 +218,12 @@ export function HeroSection() {
             onKeyDown={handleKeyDown}
             disabled={isSubmitting}
             placeholder="Ask anything or upload a file to get started..."
-            className="min-h-[140px] w-full resize-none rounded-lg bg-transparent px-6 py-5 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:opacity-50"
+            className="min-h-[140px] w-full resize-none rounded-t-xl bg-transparent px-6 py-5 text-lg text-foreground placeholder:text-muted-foreground focus-visible:outline-none disabled:opacity-50"
             data-testid="input-chat"
           />
 
           {/* Action Bar */}
-          <div className="border-t border-border px-4 py-3 flex items-center justify-between bg-muted/30 rounded-b-lg">
+          <div className="border-t border-border px-4 py-3 flex items-center justify-between bg-muted/30 rounded-b-xl">
             <div className="flex items-center gap-2">
               <input
                 ref={fileInputRef}
@@ -209,8 +238,8 @@ export function HeroSection() {
                 size="icon"
                 onClick={handleFileSelect}
                 disabled={isSubmitting}
-                className="h-9 w-9 rounded-lg hover:bg-secondary"
-                data-testid="button-attach"
+                className="h-10 w-10 rounded-lg hover:bg-secondary transition-all"
+                title="Attach Document"
               >
                 <Paperclip className="h-5 w-5 text-muted-foreground" />
               </Button>
@@ -218,7 +247,8 @@ export function HeroSection() {
                 variant="ghost"
                 size="icon"
                 disabled={isSubmitting}
-                className="h-9 w-9 rounded-lg hover:bg-secondary"
+                className="h-10 w-10 rounded-lg hover:bg-secondary transition-all"
+                title="Images"
               >
                 <ImageIcon className="h-5 w-5 text-muted-foreground" />
               </Button>
@@ -226,27 +256,30 @@ export function HeroSection() {
                 variant="ghost"
                 size="icon"
                 disabled={isSubmitting}
-                className="h-9 w-9 rounded-lg hover:bg-secondary"
+                className="h-10 w-10 rounded-lg hover:bg-secondary transition-all"
+                title="Voice Input"
               >
                 <Mic className="h-5 w-5 text-muted-foreground" />
               </Button>
-              <div className="hidden md:block ml-2 text-xs text-muted-foreground">
-              </div>
             </div>
-            <Button
-              size="icon"
-              onClick={handleSubmit}
-              className="h-10 w-10 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-40"
-              disabled={!inputValue.trim() || isSubmitting}
-              data-testid="button-send"
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
             >
-              {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
-            </Button>
+              <Button
+                size="icon"
+                onClick={handleSubmit}
+                className="h-11 w-11 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 shadow-md transition-all"
+                disabled={!inputValue.trim() || isSubmitting}
+              >
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowUp className="h-5 w-5" />}
+              </Button>
+            </motion.div>
           </div>
         </div>
 
         {/* Quick Prompts */}
-        <div className="mt-8">
+        <motion.div className="mt-10" variants={itemVariants}>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="text-sm text-muted-foreground mr-2 hidden sm:inline">
               Try asking:
@@ -260,24 +293,8 @@ export function HeroSection() {
               />
             ))}
           </div>
-        </div>
-      </div>
-
-      {/* Stats Section */}
-      {/* <div className="mt-16 grid grid-cols-3 gap-8 text-center max-w-2xl w-full">
-        <div className="space-y-2">
-          <p className="text-3xl font-bold text-primary">{documentsProcessed}</p>
-          <p className="text-sm text-muted-foreground">Documents Processed</p>
-        </div>
-        <div className="space-y-2">
-          <p className="text-3xl font-bold text-primary">{accuracyRate}</p>
-          <p className="text-sm text-muted-foreground">Accuracy Rate</p>
-        </div>
-        <div className="space-y-2">
-          <p className="text-3xl font-bold text-primary">{questionsAnswered}</p>
-          <p className="text-sm text-muted-foreground">Questions Answered</p>
-        </div>
-      </div> */}
-    </section>
+        </motion.div>
+      </motion.div>
+    </motion.section>
   );
 }

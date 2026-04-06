@@ -39,19 +39,39 @@ YOU MUST RESPOND WITH VALID JSON ONLY. Use exactly this schema:
 Return ONLY the JSON."""
 
         messages = [
-            SystemMessage(content=system_prompt),
-            HumanMessage(content=f"Raw Content:\n{request.raw_content}")
+            SystemMessage(content=system_prompt)
         ]
+
+        if request.raw_content and request.raw_content.strip():
+            messages.append(HumanMessage(content=f"Raw Content to summarize:\n{request.raw_content}"))
+        
+        if request.custom_prompt:
+            instruction = f"Focus Topic: {request.custom_prompt}"
+            if not request.raw_content or not request.raw_content.strip():
+                instruction = f"Subject/Topic for Note Generation: {request.custom_prompt}\n(No specific source text provided, generate based on your expert knowledge.)"
+            messages.append(HumanMessage(content=instruction))
+        
+        if not (request.raw_content and request.raw_content.strip()) and not request.custom_prompt:
+             return NoteGenerationResponse(markdown_content="# No Content\nPlease provide either a source document or a focus topic to generate notes.")
 
         try:
             return invoke_llm_json(messages, NoteGenerationResponse, temperature=0.3)
         except Exception as e:
             print(f"NotesService error: {e}")
-            # Last resort: return raw LLM content as markdown
+            # Last resort fallback: try a direct invoke and manual extract
             try:
                 llm = get_llm(temperature=0.3)
                 result = llm.invoke(messages)
                 content = getattr(result, "content", str(result)) or ""
+                
+                # Try to extract JSON if the LLM outputted it despite being a fallback
+                try:
+                    data = _extract_json(content)
+                    if isinstance(data, dict) and "markdown_content" in data:
+                        return NoteGenerationResponse(markdown_content=data["markdown_content"])
+                except:
+                    pass
+
                 return NoteGenerationResponse(markdown_content=content)
             except:
                 return NoteGenerationResponse(markdown_content=f"# Error\nNote generation failed: {str(e)}")

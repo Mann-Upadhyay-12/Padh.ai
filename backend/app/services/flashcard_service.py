@@ -1,6 +1,6 @@
 import json
 from app.core.llm_utils import invoke_llm_json
-from app.schemas.ai_schemas import FlashcardCheckRequest, FlashcardCheckResponse
+from app.schemas.ai_schemas import FlashcardCheckRequest, FlashcardCheckResponse, FlashcardsGenRequest, FlashcardsGenResponse, FlashcardGenItem
 from langchain_core.messages import SystemMessage, HumanMessage
 
 class FlashcardService:
@@ -37,3 +37,35 @@ Return ONLY the JSON. No other text."""
                 accuracy_score=score,
                 feedback="AI grading unavailable — scored by keyword overlap." if not is_correct else "Good match based on keyword overlap."
             )
+
+    def generate_flashcards(self, request: FlashcardsGenRequest) -> FlashcardsGenResponse:
+        system_prompt = f"""You are an AI Study Assistant.
+Generate exactly {request.count} flashcards for the topic provided by the user. Ensure facts heavily reference the provided Source Context if available.
+
+YOU MUST RESPOND WITH VALID JSON ONLY. Use exactly this schema:
+{{
+  "cards": [
+    {{
+      "front": "The question or concept",
+      "back": "The answer or definition"
+    }}
+  ]
+}}
+Return ONLY the JSON. No other text."""
+
+        content_msg = f"Topic: {request.topic}"
+        if getattr(request, "source_context", None):
+            content_msg += f"\n\nSource Context:\n{request.source_context}"
+
+        messages = [
+            SystemMessage(content=system_prompt),
+            HumanMessage(content=content_msg)
+        ]
+
+        try:
+            return invoke_llm_json(messages, FlashcardsGenResponse, temperature=0.6)
+        except Exception as e:
+            print(f"FlashcardService generation error: {e}")
+            return FlashcardsGenResponse(cards=[
+                FlashcardGenItem(front="Error generating flashcards", back=f"Could not reach AI provider: {str(e)}")
+            ])

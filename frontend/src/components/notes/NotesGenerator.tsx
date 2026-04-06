@@ -120,6 +120,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
   const [flags, setFlags] = useState({ i: false, c: false, F: false });
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedNotes, setGeneratedNotes] = useState("");
+  const [topic, setTopic] = useState("");
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
 
@@ -133,8 +134,16 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
       if (flags.F) flagStr += "F";
 
       const prefs = { detail_level: detail, tone, flags: flagStr };
-      const response = await api.generateNotes(rawContent, prefs);
-      setGeneratedNotes(response.markdown_content);
+      const response = await api.generateNotes(rawContent, prefs, topic);
+      let content = response.markdown_content;
+      // Safety check: if LLM returned raw JSON string despite our efforts
+      if (content && content.trim().startsWith("{")) {
+        try {
+          const parsed = JSON.parse(content);
+          if (parsed.markdown_content) content = parsed.markdown_content;
+        } catch(e) {}
+      }
+      setGeneratedNotes(content);
     } catch (err: any) {
       console.error("Note Generation Error", err);
       setError("Failed to generate notes. Make sure the backend and Ollama are running.");
@@ -239,28 +248,40 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
               </div>
             </div>
 
-            {/* Generate Button */}
-            <button
-              onClick={handleGenerate}
-              disabled={isGenerating || !rawContent?.trim()}
-              className="px-6 py-2 font-semibold text-background bg-foreground hover:bg-foreground/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-sm text-sm"
-            >
-              {isGenerating ? (
-                <span className="flex items-center gap-2">
-                  <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }}>
-                    <BrainCircuit className="w-4 h-4" />
-                  </motion.div>
-                  Generating...
-                </span>
-              ) : (
-                "Generate AI Notes"
-              )}
-            </button>
+            {/* Generate Button Area with Topic Input */}
+            <div className="flex-1 min-w-[300px] flex gap-3 items-end">
+              <div className="flex-1 space-y-1.5">
+                <label className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase opacity-70">Focus Area (Optional)</label>
+                <input 
+                  type="text"
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  placeholder="e.g. key mathematical derivations, major historical dates..."
+                  className="w-full bg-background border border-border/50 px-3 py-2 text-xs rounded-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
+                />
+              </div>
+              <button
+                onClick={handleGenerate}
+                disabled={isGenerating || (!rawContent?.trim() && !topic.trim())}
+                className="px-6 py-2 font-semibold text-background bg-foreground hover:bg-foreground/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-sm text-sm whitespace-nowrap h-[34px] flex items-center justify-center"
+              >
+                {isGenerating ? (
+                  <span className="flex items-center gap-2">
+                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }}>
+                      <BrainCircuit className="w-4 h-4" />
+                    </motion.div>
+                    Processing...
+                  </span>
+                ) : (
+                  "Generate AI Notes"
+                )}
+              </button>
+            </div>
           </div>
 
-          {!rawContent?.trim() && (
-            <p className="text-xs text-muted-foreground">Open a document first to generate notes.</p>
-          )}
+          {/* {!rawContent?.trim() && !topic.trim() && (
+            <p className="text-xs text-muted-foreground">Provide a topic or upload a document to generate notes.</p>
+          )} */}
         </div>
 
         {/* Right: Output */}

@@ -1,7 +1,9 @@
+import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
-import { ArrowLeft, CheckCircle2, Circle, Edit3, FlipHorizontal, Network, ClipboardList, Users, Key } from 'lucide-react';
+import { CheckCircle2, Circle, Edit3, FlipHorizontal, Network, ClipboardList, Users, Key } from 'lucide-react';
 import { useLocation } from 'wouter';
 import { getUserCourses, getSessionParticipants, type Course, type Participant } from '@/lib/data';
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
 const artifacts = [
   { id: 1, type: 'Notes', count: 0, icon: Edit3, path: '/notes' },
@@ -9,6 +11,21 @@ const artifacts = [
   { id: 3, type: 'Mind Maps', count: 0, icon: Network, path: '/mindmaps' },
   { id: 4, type: 'Tests', count: 0, icon: ClipboardList, path: '/quiz' },
 ];
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.05
+    }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 }
+};
 
 export default function MinimalCoursePage({ params }: { params: { courseId: string } }) {
   const { courseId } = params;
@@ -47,23 +64,47 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar */}
-      <div className="w-16 bg-card border-r border-border flex flex-col items-center py-4">
-        <button
-          onClick={() => setLocation('/library')}
-          className="w-12 h-12 rounded-lg flex items-center justify-center text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-          title="Back to Library"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </button>
+    <div className="flex-1 overflow-y-auto">
+      {/* Breadcrumb Header */}
+      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-8 py-4">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink 
+                  onClick={() => setLocation('/')}
+                  className="cursor-pointer hover:text-primary transition-colors"
+                >
+                  Home
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink 
+                  onClick={() => setLocation('/library')}
+                  className="cursor-pointer hover:text-primary transition-colors"
+                >
+                  Library
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink className="text-primary">{course.name}</BreadcrumbLink>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
       </div>
 
       {/* Main Content */}
-      <div className="flex-1 overflow-auto">
-        <div className="max-w-5xl mx-auto p-8">
+      <motion.div 
+        className="max-w-7xl mx-auto p-8"
+        initial="hidden"
+        animate="visible"
+        variants={containerVariants}
+      >
           {/* Header */}
-          <div className="mb-12">
+          <motion.div className="mb-12" variants={itemVariants}>
             <div className="flex justify-between items-start mb-4">
               <div>
                 <h1 className="text-4xl font-bold mb-3">{course.name}</h1>
@@ -83,14 +124,16 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
             {/* Progress Bar */}
             <div className="flex items-center gap-4">
               <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
-                <div 
+                <motion.div 
                   className="h-full bg-primary transition-all" 
-                  style={{ width: `${course.progress}%` }}
+                  initial={{ width: 0 }}
+                  animate={{ width: `${course.progress}%` }}
+                  transition={{ duration: 1, ease: "easeOut" }}
                 />
               </div>
               <span className="text-sm font-medium">{course.progress}%</span>
             </div>
-          </div>
+          </motion.div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2">
@@ -99,8 +142,10 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
                 <h2 className="text-2xl font-semibold mb-6">Learning Path</h2>
                 <div className="space-y-3">
                   {(course.topics || []).map((topic) => (
-                    <div
+                    <motion.div
                       key={topic.id}
+                      variants={itemVariants}
+                      whileHover={{ scale: 1.01, x: 5 }}
                       className="flex items-center gap-4 p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
                       onClick={() => setLocation(`/@me/content/${courseId}/${topic.name}`)}
                     >
@@ -112,7 +157,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
                       <span className={topic.progress === 'completed' ? 'text-foreground' : 'text-muted-foreground'}>
                         {topic.name}
                       </span>
-                    </div>
+                    </motion.div>
                   ))}
                   {course.topics?.length === 0 && (
                     <p className="text-muted-foreground italic">No topics found for this course.</p>
@@ -121,26 +166,28 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
               </div>
 
               {/* Study Artifacts */}
-              <div>
+              <div className="mb-12">
                 <h2 className="text-2xl font-semibold mb-6">Study Materials</h2>
                 <div className="grid grid-cols-2 gap-4">
                   {artifacts.map((artifact) => (
-                    <div
+                    <motion.div
                       key={artifact.id}
-                      className="bg-card border border-border rounded-lg p-6 text-center hover:border-primary/50 transition-colors cursor-pointer"
+                      variants={itemVariants}
+                      whileHover={{ y: -5, borderColor: "hsl(var(--primary))" }}
+                      className="bg-card border border-border rounded-lg p-6 text-center transition-colors cursor-pointer"
                       onClick={() => setLocation(`/@me/content/${courseId}${artifact.path}`)}
                     >
                       <artifact.icon className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
                       <div className="text-2xl font-bold mb-1">{artifact.count}</div>
                       <div className="text-sm text-muted-foreground">{artifact.type}</div>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
             </div>
 
             {/* Sidebar with Participants */}
-            <div className="space-y-8">
+            <motion.div className="space-y-8" variants={itemVariants}>
               <div className="bg-card border border-border rounded-xl p-6">
                 <div className="flex items-center gap-2 mb-6">
                   <Users className="w-5 h-5 text-primary" />
@@ -191,10 +238,9 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
                   </div>
                 </div>
               </div>
-            </div>
+            </motion.div>
           </div>
-        </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

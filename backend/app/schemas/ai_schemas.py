@@ -5,6 +5,7 @@ from typing import Optional, List, Dict, Any, Union
 class NoteGenerationRequest(BaseModel):
     raw_content: str
     preferences: Dict[str, str] = Field(default_factory=lambda: {"detail_level": "m", "tone": "f", "flags": "ic"})
+    custom_prompt: Optional[str] = None
 
 class NoteGenerationResponse(BaseModel):
     markdown_content: str = Field(..., description="The generated Markdown notes")
@@ -19,6 +20,7 @@ class QuestionConfig(BaseModel):
 class QuestionRequest(BaseModel):
     source_material: str
     config: QuestionConfig
+    source_context: Optional[str] = None
 
 class QuestionItem(BaseModel):
     type: str = Field(..., description="objective or subjective")
@@ -148,3 +150,31 @@ class DocIndexResponse(BaseModel):
     global_summary: str
     mapped_concepts: List[MappedConcept]
     suggested_tags: List[str]
+
+# 11. Flashcard Generation
+class FlashcardsGenRequest(BaseModel):
+    topic: str
+    count: int = 5
+    source_context: Optional[str] = None
+
+class FlashcardGenItem(BaseModel):
+    front: str
+    back: str
+
+class FlashcardsGenResponse(BaseModel):
+    cards: List[FlashcardGenItem]
+
+# 12. Mind Map Generation
+class MindMapGenRequest(BaseModel):
+    topic: str
+    source_context: Optional[str] = None
+
+class MindMapNode(BaseModel):
+    id: str
+    text: str
+    x: float
+    y: float
+    parentId: Optional[str] = None
+
+class MindMapGenResponse(BaseModel):
+    nodes: List[MindMapNode]

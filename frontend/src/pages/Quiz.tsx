@@ -31,8 +31,11 @@ export default function Quiz() {
   React.useEffect(() => {
     async function loadQuiz() {
       try {
+        const searchParams = new URLSearchParams(window.location.search);
+        const topicQuery = searchParams.get("topic");
+
         const response = await api.generateQuestions(
-          params.courseId ? `Content from course ${params.courseId}` : "Quantum Physics Fundamentals", 
+          topicQuery || (params.courseId ? `Content from course ${params.courseId}` : "Quantum Physics Fundamentals"), 
           { count: 5, difficulty_target: 0.7 }
         );
         // Map the backend QuestionItem to the frontend Question interface

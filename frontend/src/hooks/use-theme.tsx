@@ -48,9 +48,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme]);
   const toggleTheme = () => {
     setTheme((prev) => {
-      if (prev === "light") return "dark";
-      if (prev === "dark") return "system";
-      return "light";
+      const isDark = prev === "dark" || (prev === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      return isDark ? "light" : "dark";
     });
   };
   return (

@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Plus, Users, BookOpen, Copy, Globe, Lock, Eye } from "lucide-react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useLocation } from "wouter";
+import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
 export default function TeacherDashboard() {
   const { user } = useAuth();
@@ -57,7 +58,29 @@ export default function TeacherDashboard() {
   };
 
   return (
-    <div className="p-8 max-w-7xl mx-auto space-y-8">
+    <div className="flex-1 overflow-y-auto">
+      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
+        <div className="max-w-7xl mx-auto px-8 py-4">
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>
+                <BreadcrumbLink 
+                  onClick={() => navigate('/')}
+                  className="cursor-pointer hover:text-primary transition-colors"
+                >
+                  Home
+                </BreadcrumbLink>
+              </BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbItem>
+                <BreadcrumbLink className="text-primary">Teacher Dashboard</BreadcrumbLink>
+              </BreadcrumbItem>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+      </div>
+
+      <div className="p-8 max-w-7xl mx-auto space-y-8">
       <div className="flex justify-between items-center">
         <div>
           <h1 className="heading-1">{dashboardTitle}</h1>
@@ -191,5 +214,6 @@ export default function TeacherDashboard() {
         </div>
       </div>
     </div>
-  );
+  </div>
+);
 }

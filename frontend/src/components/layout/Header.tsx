@@ -2,7 +2,7 @@ import { Search, Sun, Moon, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/hooks/use-theme";
 import { useAuth } from "@/hooks/use-auth";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Tooltip,
   TooltipContent,
@@ -18,17 +18,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function Header() {
-  const { theme, toggleTheme } = useTheme();
+  const { actualTheme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
+  const [location] = useLocation();
 
   const openCommandPalette = () => {
-    const event = new KeyboardEvent("keydown", {
-      key: "k",
-      metaKey: true,
-      ctrlKey: true,
-      bubbles: true,
-    });
-    document.dispatchEvent(event);
+    window.dispatchEvent(new CustomEvent("open-command-palette"));
   };
 
   return (
@@ -46,8 +41,8 @@ export function Header() {
           
           {/* Logical Primary Navigation */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold tracking-wide text-muted-foreground">
-            <Link href="/" className="hover:text-foreground transition-colors">Dashboard</Link>
-            <Link href="/library" className="hover:text-foreground transition-colors">My Library</Link>
+            <Link href="/" className={`transition-colors hover:text-foreground ${location === '/' ? 'text-primary' : ''}`}>Dashboard</Link>
+            <Link href="/library" className={`transition-colors hover:text-foreground ${location.startsWith('/library') ? 'text-primary' : ''}`}>My Library</Link>
           </nav>
         </div>
 
@@ -91,9 +86,9 @@ export function Header() {
                 onClick={toggleTheme}
                 className="h-9 w-9"
                 data-testid="button-theme-toggle"
-                aria-label={`Switch to ${theme === "light" ? "dark" : "light"} mode`}
+                aria-label={`Switch to ${actualTheme === "light" ? "dark" : "light"} mode`}
               >
-                {theme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+                {actualTheme === "light" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
               </Button>
             </TooltipTrigger>
             <TooltipContent>
@@ -108,7 +103,7 @@ export function Header() {
                   <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
                     <User className="h-3.5 w-3.5 text-primary" />
                   </div>
-                  <span className="hidden sm:inline text-sm font-medium">{user.name}</span>
+                  <span className="hidden sm:inline text-sm font-medium">{user.firstName}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">

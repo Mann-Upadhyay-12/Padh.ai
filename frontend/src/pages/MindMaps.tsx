@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useLocation, useParams } from "wouter";
-import { ArrowLeft, Plus, ZoomIn, ZoomOut, Move, Trash2 } from "lucide-react";
+import { ArrowLeft, Plus, ZoomIn, ZoomOut, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { api } from "@/lib/api_client";
 
 interface MindNode {
   id: string;
@@ -33,6 +34,23 @@ export default function MindMaps() {
   const [editText, setEditText] = useState("");
   const [isPanning, setIsPanning] = useState(false);
   const [lastPanPos, setLastPanPos] = useState({ x: 0, y: 0 });
+  const [isLoading, setIsLoading] = useState(false);
+
+  const hasGenerated = useRef(false);
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const topicQuery = searchParams.get("topic");
+    
+    if (topicQuery && !hasGenerated.current) {
+      hasGenerated.current = true;
+      setIsLoading(true);
+      api.generateMindMap(topicQuery).then((res: any) => {
+        if (res && res.nodes) setNodes(res.nodes);
+      }).catch((e: any) => console.error(e))
+        .finally(() => setIsLoading(false));
+    }
+  }, []);
 
   const handleNodeDragStart = (e: React.MouseEvent, nodeId: string) => {
     e.stopPropagation();
@@ -135,6 +153,10 @@ export default function MindMaps() {
       })
       .filter(Boolean) as { from: MindNode; to: MindNode }[];
   };
+
+  if (isLoading) {
+    return <div className="flex h-[calc(100vh-3.5rem)] bg-background items-center justify-center text-muted-foreground animate-pulse">Generating Dynamic Mind Map...</div>;
+  }
 
   return (
     <div className="flex h-[calc(100vh-3.5rem)] flex-col">

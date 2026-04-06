@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -15,8 +15,10 @@ import {
   FileText,
   Lightbulb,
   Copy,
-  Check
+  Check,
+  UploadCloud
 } from 'lucide-react';
+import { api } from '@/lib/api_client';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -52,12 +54,23 @@ export default function Notes() {
   const [, navigate] = useLocation();
   const [selectedNote, setSelectedNote] = useState<number | null>(11);
   const [noteContent, setNoteContent] = useState('# Introduction to Waves\n\nLight behaves as both wave and particle in different experimental contexts...');
-  const [saved, setSaved] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [uploadedContext, setUploadedContext] = useState("");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = async (e: any) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const res = await api.ingestSource(file);
+      setUploadedContext(res.extracted_text);
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   const handleSave = () => {
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    // Save execution stub
   };
 
   const copySuggestion = (id: number, text: string) => {
@@ -67,7 +80,7 @@ export default function Notes() {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="flex-1 overflow-y-auto">
       {/* Header */}
       <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
         <div className="max-w-7xl mx-auto px-8 py-4">
@@ -130,7 +143,7 @@ export default function Notes() {
               </CardHeader>
               <CardContent className="space-y-2">
                 <Accordion type="single" collapsible defaultValue="item-1">
-                  {mockNotes.map((folder, i) => (
+                  {mockNotes.map((folder) => (
                     <AccordionItem key={folder.id} value={`item-${folder.id}`}>
                       <AccordionTrigger className="hover:text-primary transition-colors">
                         <div
@@ -176,13 +189,20 @@ export default function Notes() {
                     defaultValue="Introduction to Waves"
                     className="heading-2 border-0 focus-visible:ring-0 bg-transparent flex-1 min-w-[200px] p-0"
                   />
-                  <Button 
-                    onClick={handleSave}
-                    className="shrink-0 w-full sm:w-auto"
-                  >
-                    <Save className="w-4 h-4 mr-2" />
-                    Save
-                  </Button>
+                  <div className="flex items-center gap-2">
+                    <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.txt,.md,.csv" />
+                    <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="shrink-0 w-full sm:w-auto">
+                      <UploadCloud className="w-4 h-4 mr-2" />
+                      {uploadedContext ? "Source Loaded" : "Upload Context"}
+                    </Button>
+                    <Button 
+                      onClick={handleSave}
+                      className="shrink-0 w-full sm:w-auto"
+                    >
+                      <Save className="w-4 h-4 mr-2" />
+                      Save
+                    </Button>
+                  </div>
                 </div>
               </CardHeader>
               <CardContent className="p-0 sm:p-6 sm:pt-0">
@@ -213,7 +233,7 @@ export default function Notes() {
                   </TabsContent>
                   
                   <TabsContent value="generator" className="m-0 sm:px-0">
-                    <NotesGenerator rawContent="Light behaves as both wave and particle..." />
+                    <NotesGenerator rawContent={uploadedContext} />
                   </TabsContent>
                 </Tabs>
               </CardContent>
@@ -234,7 +254,7 @@ export default function Notes() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
-                {aiSuggestions.map((suggestion, i) => (
+                {aiSuggestions.map((suggestion) => (
                   <div
                     key={suggestion.id}
                     className="group"

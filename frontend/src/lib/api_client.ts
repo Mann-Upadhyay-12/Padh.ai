@@ -2,11 +2,11 @@ const API_BASE = "/api/v1/ai";
 
 export const api = {
   // 1. Note Generation
-  generateNotes: async (raw_content: string, preferences: any) => {
+  generateNotes: async (raw_content: string, preferences: any, custom_prompt?: string) => {
     const res = await fetch(`${API_BASE}/generate-notes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ raw_content, preferences })
+      body: JSON.stringify({ raw_content, preferences, custom_prompt })
     });
     if (!res.ok) throw new Error("Failed to generate notes");
     return res.json();
@@ -108,6 +108,40 @@ export const api = {
       body: JSON.stringify({ document_title, source_type, structure })
     });
     if (!res.ok) throw new Error("Failed to index document");
+    return res.json();
+  },
+
+  // 14. Mind Map Generation
+  generateMindMap: async (topic: string) => {
+    const res = await fetch(`${API_BASE}/generate-mindmap`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic })
+    });
+    if (!res.ok) throw new Error("Failed to generate mind map");
+    return res.json();
+  },
+
+  // 15. Flashcards Generation
+  generateFlashcards: async (topic: string, count: number = 5) => {
+    const res = await fetch(`${API_BASE}/generate-flashcards`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ topic, count })
+    });
+    if (!res.ok) throw new Error("Failed to generate flashcards");
+    return res.json();
+  },
+
+  // 16. Ingest Source 
+  ingestSource: async (file: File) => {
+    const formData = new FormData();
+    formData.append("file", file);
+    const res = await fetch(`${API_BASE}/ingest-source`, {
+      method: "POST",
+      body: formData,
+    });
+    if (!res.ok) throw new Error("Failed to ingest source document");
     return res.json();
   }
 };

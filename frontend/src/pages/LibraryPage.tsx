@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
-import { FileText, Plus, Search, Grid, List, MoreHorizontal } from "lucide-react";
+import { FileText, Plus, Search, Grid, List, MoreHorizontal, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ContentCard } from "@/components/home/ContentCard";
 import type { ContentCard as ContentCardType, Course } from "@/lib/data";
@@ -65,10 +65,12 @@ export default function LibraryPage() {
             <h1 className="heading-1">Library</h1>
             <p className="small text-muted-foreground">{courses.length} items</p>
           </div>
-          <Button onClick={() => navigate("/teacher/dashboard")}>
-            <Plus className="h-4 w-4 mr-2" />
-            New Session
-          </Button>
+          {courses.length > 0 && (
+            <Button onClick={() => navigate("/teacher/dashboard")}>
+              <Plus className="h-4 w-4 mr-2" />
+              New Session
+            </Button>
+          )}
         </div>
 
         <div className="flex items-center gap-3 mb-6">
@@ -164,9 +166,19 @@ export default function LibraryPage() {
         )}
 
         {!loading && filteredCards.length === 0 && (
-          <div className="text-center py-12">
-            <FileText className="h-12 w-12 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground">No courses found</p>
+          <div className="py-12 text-center border border-dashed border-border rounded-xl mt-6">
+            <h3 className="text-lg font-medium mb-2">Your library is empty</h3>
+            <p className="text-muted-foreground mb-6">Join an existing session or start a new one to get studying.</p>
+            <div className="flex justify-center gap-4">
+              <Button onClick={() => navigate("/enroll")} variant="outline">
+                <Users className="w-4 h-4 mr-2" />
+                Join Session
+              </Button>
+              <Button onClick={() => navigate("/teacher/dashboard")}>
+                <Plus className="w-4 h-4 mr-2" />
+                New Session
+              </Button>
+            </div>
           </div>
         )}
       </div>
