@@ -28,6 +28,9 @@ ENV/
 build/
 dist/
 *.exe
+# Go binaries
+main
+*/main
 
 # IDE
 .vscode/
@@ -40,6 +43,7 @@ dist/
 Thumbs.db
 
 # Logs
+logs/
 *.log
 npm-debug.log*
 
@@ -49,3 +53,12 @@ npm-debug.log*
 
 # Docker
 .docker/
+
+# Project Specific Large Files/Folders
+storage/
+pdfs/
+*.pdf
+*.mp4
+*.bak
+frontend/x
+frontend/src/x
