@@ -51,6 +51,22 @@ async def add_document_to_teacher_session(
     success = await TeacherSessionService.add_document_to_teacher_session(db, data)
     return {"success": success}
 
+@router.get("/teacher/sessions/{session_id}/documents")
+async def get_session_documents(
+    session_id: UUID,
+    db: Prisma = Depends(get_db)
+):
+    """Get all documents in a session"""
+    return await TeacherSessionService.get_session_documents(db, session_id)
+
+@router.get("/teacher/sessions/{session_id}/telemetrics")
+async def get_session_telemetrics(
+    session_id: UUID,
+    db: Prisma = Depends(get_db)
+):
+    """Get telemetrics for a session"""
+    return await TeacherSessionService.get_session_telemetrics(db, session_id)
+
 # ==================== STUDENT ENROLLMENT ENDPOINTS ====================
 
 @router.post("/enroll", response_model=StudentEnrollmentResponse, status_code=status.HTTP_201_CREATED)

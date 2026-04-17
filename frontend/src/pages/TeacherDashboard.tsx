@@ -81,17 +81,31 @@ export default function TeacherDashboard() {
       </div>
 
       <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-center">
+      <div className="flex justify-between items-end">
         <div>
           <h1 className="heading-1">{dashboardTitle}</h1>
           <p className="text-muted-foreground">
-            Manage your learning sessions and courses.
+            Manage your learning sessions, track student progress, and review AI insights.
           </p>
+        </div>
+        <div className="flex gap-4">
+          <div className="text-right border-r pr-4">
+            <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Enrolled</div>
+            <div className="text-2xl font-bold">{sessions.reduce((acc, s) => acc + (s.student_count || 0), 0)}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] uppercase font-bold text-muted-foreground">Avg. Completion</div>
+            <div className="text-2xl font-bold text-primary">
+              {sessions.length > 0 
+                ? Math.round(sessions.reduce((acc, s: any) => acc + (s.average_progress || 0), 0) / sessions.length) 
+                : 0}%
+            </div>
+          </div>
         </div>
       </div>
 
       <div className="grid md:grid-cols-3 gap-8">
-        <Card className="md:col-span-1">
+        <Card className="md:col-span-1 border-primary/20 bg-primary/5">
           <CardHeader>
             <CardTitle>{createTitle}</CardTitle>
             <CardDescription>
@@ -108,6 +122,7 @@ export default function TeacherDashboard() {
                   onChange={(e) => setNewSession({...newSession, title: e.target.value})} 
                   placeholder="e.g. Physics 101 - Fall 2026"
                   required 
+                  className="bg-background"
                 />
               </div>
               <div className="space-y-2">
@@ -117,6 +132,7 @@ export default function TeacherDashboard() {
                   value={newSession.description} 
                   onChange={(e) => setNewSession({...newSession, description: e.target.value})} 
                   placeholder="Optional details..."
+                  className="bg-background"
                 />
               </div>
               <div className="space-y-3">
@@ -143,67 +159,88 @@ export default function TeacherDashboard() {
                   Public items can be found by anyone. Private items require a code.
                 </p>
               </div>
-              <Button type="submit" className="w-full">
+              <Button type="submit" className="w-full shadow-lg shadow-primary/20">
                 <Plus className="w-4 h-4 mr-2" />
-                Create
+                Create Session
               </Button>
             </CardContent>
           </form>
         </Card>
 
         <div className="md:col-span-2 space-y-4">
-          <h2 className="heading-3">Your Active Items</h2>
+          <div className="flex justify-between items-center">
+            <h2 className="heading-3">Your Active Sessions</h2>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" className="h-8 text-[11px]">Filter</Button>
+              <Button variant="outline" size="sm" className="h-8 text-[11px]">Sort</Button>
+            </div>
+          </div>
           {loading ? (
             <p>Loading sessions...</p>
           ) : sessions.length === 0 ? (
-            <p className="text-muted-foreground italic">No sessions created yet.</p>
+            <div className="text-center py-20 border-2 border-dashed rounded-xl bg-muted/20">
+              <p className="text-muted-foreground italic">No sessions created yet. Start by creating one on the left.</p>
+            </div>
           ) : (
             <div className="grid gap-4">
-              {sessions.map(session => (
-                <Card key={session.session_id}>
+              {sessions.map((session: any) => (
+                <Card key={session.session_id} className="hover:shadow-md transition-shadow group">
                   <CardHeader className="pb-2">
                     <div className="flex justify-between items-start">
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <CardTitle>{session.title}</CardTitle>
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-1">
+                          <CardTitle className="text-xl group-hover:text-primary transition-colors cursor-pointer" onClick={() => navigate(`/teacher/sessions/${session.session_id}`)}>{session.title}</CardTitle>
                           {session.is_public ? (
-                            <Globe className="w-4 h-4 text-muted-foreground" />
+                            <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                           ) : (
-                            <Lock className="w-4 h-4 text-muted-foreground" />
+                            <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                           )}
+                          <div className="bg-primary/10 text-primary text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">{session.session_type}</div>
                         </div>
-                        <CardDescription>{session.description}</CardDescription>
+                        <CardDescription className="line-clamp-1">{session.description || "No description provided."}</CardDescription>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => navigate(`/@me/content/${session.title}/overview`)}
-                          className="h-9 w-9"
-                          title="View"
-                        >
-                          <Eye className="w-4 h-4" />
-                        </Button>
+                      <div className="flex items-center gap-3">
                         <div 
-                          className="bg-primary/10 text-primary px-3 py-1 rounded-md font-mono font-bold flex items-center gap-2 cursor-pointer hover:bg-primary/20 transition-colors"
+                          className="bg-muted text-foreground px-3 py-1.5 rounded-md font-mono text-xs font-bold flex items-center gap-2 cursor-pointer hover:bg-muted/80 transition-colors border border-border"
                           onClick={() => copyCode(session.session_code)}
                           title="Click to copy code"
                         >
                           {session.session_code}
-                          <Copy className="w-3 h-3" />
+                          <Copy className="w-3 h-3 text-muted-foreground" />
                         </div>
+                        <Button 
+                          variant="secondary" 
+                          size="sm" 
+                          onClick={() => navigate(`/teacher/sessions/${session.session_id}`)}
+                          className="h-8"
+                        >
+                          Manage
+                          <Eye className="w-3.5 h-3.5 ml-2" />
+                        </Button>
                       </div>
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="flex gap-4 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        0 Students
+                    <div className="flex justify-between items-center">
+                      <div className="flex gap-6 text-sm text-muted-foreground">
+                        <div className="flex items-center gap-1.5">
+                          <Users className="w-4 h-4 text-primary" />
+                          <span className="font-medium text-foreground">{session.student_count || 0}</span> Students
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <BookOpen className="w-4 h-4 text-primary" />
+                          <span className="font-medium text-foreground">{session.document_count || 0}</span> Materials
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <BookOpen className="w-4 h-4" />
-                        0 Documents
+                      
+                      <div className="flex items-center gap-3 w-48">
+                        <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
+                          <div 
+                            className="h-full bg-primary" 
+                            style={{ width: `${session.average_progress || 0}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-bold">{Math.round(session.average_progress || 0)}%</span>
                       </div>
                     </div>
                   </CardContent>

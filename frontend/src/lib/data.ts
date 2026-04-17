@@ -323,6 +323,8 @@ export interface TeacherSession {
   status: string;
   is_public: boolean;
   visibility?: string;
+  student_count?: number;
+  document_count?: number;
 }
 
 
@@ -427,6 +429,39 @@ export async function getSessionParticipants(sessionId: string): Promise<Partici
   if (!response.ok) return [];
   const data = await response.json();
   return data.participants || [];
+}
+
+export async function getSessionDocuments(sessionId: string): Promise<any[]> {
+  const response = await authFetch(`/api/sessions/teacher/sessions/${sessionId}/documents`);
+  if (!response.ok) return [];
+  return await response.json();
+}
+
+export async function getSessionTelemetrics(sessionId: string): Promise<any> {
+  const response = await authFetch(`/api/sessions/teacher/sessions/${sessionId}/telemetrics`);
+  if (!response.ok) return { students: [], average_completion: 0 };
+  return await response.json();
+}
+
+export async function uploadDocument(formData: FormData): Promise<any> {
+  let token = localStorage.getItem('access_token');
+  const headers = new Headers();
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch('/api/pdf/upload', {
+    method: 'POST',
+    headers,
+    body: formData
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.message || 'Upload failed');
+  }
+
+  return await response.json();
 }
 
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {

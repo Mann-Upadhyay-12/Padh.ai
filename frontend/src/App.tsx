@@ -21,6 +21,7 @@ import Quiz from "./pages/Quiz";
 import LoginPage from "./pages/LoginPage";
 import TempSignup from "./pages/TempSignup";
 import TeacherDashboard from "./pages/TeacherDashboard";
+import TeacherSessionDetailPage from "./pages/TeacherSessionDetailPage";
 import EnrollPage from "./pages/EnrollPage";
 import ProfilePage from "./pages/ProfilePage";
 import Support from "./pages/Support";
@@ -86,6 +87,7 @@ function Router() {
       <Route path="/login" component={LoginPage} />
       <Route path="/temp-signup" component={TempSignup} />
       <Route path="/teacher/dashboard" component={TeacherDashboard} />
+      <Route path="/teacher/sessions/:sessionId" component={TeacherSessionDetailPage} />
       <Route path="/enroll" component={EnrollPage} />
       <Route component={NotFound} />
     </Switch>

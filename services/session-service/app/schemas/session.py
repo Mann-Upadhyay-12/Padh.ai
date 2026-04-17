@@ -89,6 +89,8 @@ class TeacherSessionResponse(TeacherSessionBase):
     status: str
     created_at: datetime
     updated_at: datetime
+    student_count: Optional[int] = 0
+    document_count: Optional[int] = 0
     
     class Config:
         from_attributes = True

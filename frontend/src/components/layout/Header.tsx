@@ -21,6 +21,7 @@ export function Header() {
   const { actualTheme, toggleTheme } = useTheme();
   const { user, logout } = useAuth();
   const [location] = useLocation();
+  const isTeacher = user?.role === "teacher" || user?.role === "faculty";
 
   const openCommandPalette = () => {
     window.dispatchEvent(new CustomEvent("open-command-palette"));
@@ -42,6 +43,9 @@ export function Header() {
           {/* Logical Primary Navigation */}
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold tracking-wide text-muted-foreground">
             <Link href="/" className={`transition-colors hover:text-foreground ${location === '/' ? 'text-primary' : ''}`}>Dashboard</Link>
+            {isTeacher && (
+              <Link href="/teacher/dashboard" className={`transition-colors hover:text-foreground ${location.startsWith('/teacher') ? 'text-primary' : ''}`}>Teacher Dashboard</Link>
+            )}
             <Link href="/library" className={`transition-colors hover:text-foreground ${location.startsWith('/library') ? 'text-primary' : ''}`}>My Library</Link>
           </nav>
         </div>

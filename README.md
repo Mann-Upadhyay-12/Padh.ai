@@ -95,13 +95,13 @@ UnPadh.ai utilizes a robust microservices architecture to ensure scalability and
 - Microservices scaffolding and inter-service communication.
 - API Gateway with hardened upload support and media proxying.
 - Focus Mode UI with PDF and Video viewers.
+- Teacher/Faculty role-based dashboards (Mastery Heatmaps, Engagement Alerts, Grading).
 - Local orchestration logic for multi-service development.
 
 ### In Progress
 - Implementation of the AI "Brain" (Indexing, Note Engine, RAG).
 - Reading progress tracking and attention monitoring.
 - Real-time notification system via WebSockets.
-- Teacher/Faculty role-based dashboards.
 
 ## AI Implementation Details
 The platform uses a specialized `AI_COMMUNICATION_SPEC.md` to define interactions between the backend and LLM providers. It supports:

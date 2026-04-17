@@ -34,6 +34,28 @@ router.get('/teacher/sessions/:sessionId/participants', async (req, res) => {
   }
 });
 
+router.get('/teacher/sessions/:sessionId/documents', async (req, res) => {
+  try {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions/${req.params.sessionId}/documents`, {
+        headers: getForwardHeaders(req)
+    });
+    res.json(response.data);
+  } catch (error) {
+    res.status(error.response?.status || 500).json(error.response?.data || { message: 'An error occurred' });
+  }
+});
+
+router.get('/teacher/sessions/:sessionId/telemetrics', async (req, res) => {
+  try {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions/${req.params.sessionId}/telemetrics`, {
+        headers: getForwardHeaders(req)
+    });
+    res.json(response.data);
+  } catch (error) {
+    res.status(error.response?.status || 500).json(error.response?.data || { message: 'An error occurred' });
+  }
+});
+
 router.get('/teacher/:teacherId/sessions', async (req, res) => {
   try {
     const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/${req.params.teacherId}/sessions`, {

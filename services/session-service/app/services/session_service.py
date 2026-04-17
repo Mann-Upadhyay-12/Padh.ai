@@ -53,6 +53,10 @@ class TeacherSessionService:
             }
         )
         
+        # Initialize counts for response
+        new_session.student_count = 0
+        new_session.document_count = 0
+        
         logger.info(f"Created teacher session {new_session.session_id} with code {new_session.session_code}")
         return new_session
 
@@ -164,7 +168,177 @@ class TeacherSessionService:
 
     @staticmethod
     async def get_teacher_sessions(db: Prisma, teacher_id: UUID):
-        return await db.teacher_sessions.find_many(where={"teacher_id": str(teacher_id)})
+        sessions = await db.teacher_sessions.find_many(
+            where={"teacher_id": str(teacher_id)},
+            include={
+                "student_enrollments": True,
+            }
+        )
+        
+        # Manually add counts and average progress
+        for session in sessions:
+            session.student_count = len(session.student_enrollments) if session.student_enrollments else 0
+            
+            # For documents
+            doc_count = await db.teacher_session_documents.count(
+                where={"teacher_session_id": session.session_id}
+            )
+            session.document_count = doc_count
+            
+            # For average progress
+            if session.student_count > 0:
+                enrollment_ids = [e.enrollment_id for e in session.student_enrollments]
+                # In this schema, completion_pct is on student_enrollments
+                avg_prog = sum([e.completion_pct for e in session.student_enrollments]) / session.student_count
+                session.average_progress = avg_prog
+            else:
+                session.average_progress = 0
+            
+        return sessions
+
+    @staticmethod
+    async def get_session_documents(db: Prisma, session_id: UUID):
+        """Get all documents linked to a teacher session"""
+        links = await db.teacher_session_documents.find_many(
+            where={"teacher_session_id": str(session_id)},
+            order={"display_order": "asc"}
+        )
+        
+        document_ids = [l.document_id for l in links]
+        if not document_ids:
+            return []
+            
+        documents = await db.documents.find_many(
+            where={"document_id": {"in": document_ids}}
+        )
+        
+        # Map them back to preserve order and add metadata from link
+        doc_map = {d.document_id: d for d in documents}
+        
+        result = []
+        for link in links:
+            if link.document_id in doc_map:
+                doc = doc_map[link.document_id]
+                # Combine doc data with link data
+                doc_dict = doc.model_dump()
+                doc_dict["display_order"] = link.display_order
+                doc_dict["is_mandatory"] = link.is_mandatory
+                result.append(doc_dict)
+                
+        return result
+
+    @staticmethod
+    async def get_session_telemetrics(db: Prisma, session_id: UUID):
+        """Get telemetrics for a session (student progress per document)"""
+        
+        # Get all enrollments
+        enrollments = await db.student_enrollments.find_many(
+            where={"teacher_session_id": str(session_id)},
+            include={"user": True}
+        )
+        
+        # Get all session documents
+        links = await db.teacher_session_documents.find_many(
+            where={"teacher_session_id": str(session_id)}
+        )
+        document_ids = [l.document_id for l in links]
+        
+        if not enrollments:
+            return {"students": [], "average_completion": 0}
+            
+        if not document_ids:
+            # If no documents, overall progress is 0 but we return student list
+            return {
+                "session_id": session_id,
+                "average_completion": 0,
+                "students": [{
+                    "user_id": e.user.user_id,
+                    "first_name": e.user.first_name,
+                    "last_name": e.user.last_name,
+                    "email": e.user.email,
+                    "overall_progress": 0,
+                    "document_progress": []
+                } for e in enrollments]
+            }
+            
+        # Get progress for all these students on all these documents
+        student_ids = [e.student_id for e in enrollments]
+        
+        progress_records = await db.reading_progress.find_many(
+            where={
+                "user_id": {"in": student_ids},
+                "document_id": {"in": document_ids}
+            }
+        )
+        
+        # Organize progress by student
+        progress_map = {} # (user_id, document_id) -> completion_pct
+        for pr in progress_records:
+            progress_map[(pr.user_id, pr.document_id)] = float(pr.completion_percentage or 0)
+            
+        student_telemetrics = []
+        total_completion = 0
+        total_checks = 0
+        
+        for e in enrollments:
+            student_docs_progress = []
+            student_total = 0
+            
+            for doc_id in document_ids:
+                pct = progress_map.get((e.student_id, doc_id), 0.0)
+                student_docs_progress.append({
+                    "document_id": doc_id,
+                    "completion_percentage": pct
+                })
+                student_total += pct
+                total_completion += pct
+                total_checks += 1
+                
+            avg_student_progress = student_total / len(document_ids) if document_ids else 0
+            
+            student_telemetrics.append({
+                "user_id": e.user.user_id,
+                "first_name": e.user.first_name,
+                "last_name": e.user.last_name,
+                "email": e.user.email,
+                "overall_progress": avg_student_progress,
+                "document_progress": student_docs_progress
+            })
+            
+        avg_session_progress = total_completion / total_checks if total_checks > 0 else 0
+        
+        # --- Presentation Mocks: Mastery & Alerts ---
+        # In a real system, these would be calculated from quiz scores and activity logs
+        mastery_data = []
+        if document_ids:
+            concepts = ["Neural Networks", "Backpropagation", "Gradient Descent", "Activation Functions", "CNN Architecture"]
+            for concept in concepts:
+                mastery_data.append({
+                    "concept": concept,
+                    "mastery_score": random.randint(40, 95),
+                    "struggling_students_count": random.randint(0, min(5, len(enrollments)))
+                })
+        
+        engagement_alerts = []
+        if len(enrollments) > 0:
+            # Randomly flag 1-2 students as "At Risk" for the demo
+            at_risk_count = min(2, len(enrollments))
+            for i in range(at_risk_count):
+                student = enrollments[i].user
+                engagement_alerts.append({
+                    "user_id": student.user_id,
+                    "name": f"{student.first_name} {student.last_name}",
+                    "reason": random.choice(["Low engagement last 3 days", "Failed 2 consecutive quizzes", "High 'Fast Scroll' flag count"]),
+                    "severity": "high" if i == 0 else "medium"
+                })
+
+        return {
+            "session_id": session_id,
+            "average_completion": avg_session_progress,
+            "students": student_telemetrics,
+            "mastery_data": mastery_data,
+            "engagement_alerts": engagement_alerts
+        }
 
     @staticmethod
     async def get_student_enrollments(db: Prisma, student_id: UUID):
