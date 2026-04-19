@@ -1,5 +1,4 @@
 import { useState, useRef } from 'react';
-import { useParams } from 'react-router-dom';
 import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -49,8 +48,8 @@ const aiSuggestions = [
   { id: 3, type: 'insight', text: 'Key connection: The observer effect shows measurement affects quantum states.' },
 ];
 
-export default function Notes() {
-  const { courseId } = useParams();
+export default function Notes({ params }: { params?: { courseId?: string } }) {
+  const courseId = params?.courseId;
   const [, navigate] = useLocation();
   const [selectedNote, setSelectedNote] = useState<number | null>(11);
   const [noteContent, setNoteContent] = useState('# Introduction to Waves\n\nLight behaves as both wave and particle in different experimental contexts...');
@@ -80,48 +79,14 @@ export default function Notes() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      {/* Header */}
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/@me/content')}
-                  className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors group"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Library
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate(`/@me/content/${courseId}`)}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Quantum Physics
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">Notes</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto p-8">
-        <div
-          className="mb-8"
-        >
-          <h1 className="heading-1 mb-2">
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-8 py-10">
+        <div className="mb-10">
+          <p className="overline mb-1">Knowledge Base</p>
+          <h1 className="heading-1">
             Smart Notes
           </h1>
-          <p className="body text-muted-foreground">Your AI-powered knowledge base</p>
+          <p className="text-muted-foreground text-sm mt-1">Your AI-powered auto-generating document engine.</p>
         </div>
 
         <div className="grid lg:grid-cols-12 gap-6">
@@ -129,7 +94,7 @@ export default function Notes() {
           <div
             className="lg:col-span-3"
           >
-            <Card className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto">
+            <Card className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border border-border/40 bg-card/30">
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
                   <span className="flex items-center gap-2">
@@ -182,7 +147,7 @@ export default function Notes() {
           <div
             className="lg:col-span-6"
           >
-            <Card>
+            <Card className="rounded-2xl border border-border/40 bg-card/30 overflow-hidden">
               <CardHeader>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <Input 
@@ -191,13 +156,13 @@ export default function Notes() {
                   />
                   <div className="flex items-center gap-2">
                     <input type="file" ref={fileInputRef} onChange={handleFileUpload} className="hidden" accept=".pdf,.txt,.md,.csv" />
-                    <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="shrink-0 w-full sm:w-auto">
+                    <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="shrink-0 w-full sm:w-auto rounded-xl">
                       <UploadCloud className="w-4 h-4 mr-2" />
                       {uploadedContext ? "Source Loaded" : "Upload Context"}
                     </Button>
                     <Button 
                       onClick={handleSave}
-                      className="shrink-0 w-full sm:w-auto"
+                      className="shrink-0 w-full sm:w-auto rounded-xl btn-primary border-0"
                     >
                       <Save className="w-4 h-4 mr-2" />
                       Save
@@ -244,7 +209,7 @@ export default function Notes() {
           <div
             className="lg:col-span-3"
           >
-            <Card className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto border-2 border-primary/20">
+            <Card className="sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto border-2 border-primary/20 rounded-2xl bg-card/30">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
                   <div>
@@ -259,7 +224,7 @@ export default function Notes() {
                     key={suggestion.id}
                     className="group"
                   >
-                    <Card className="border-2 border-dashed border-primary/30 hover:border-primary/60 transition-all cursor-pointer relative overflow-hidden">
+                    <Card className="rounded-2xl border-2 border-dashed border-primary/30 hover:border-primary/60 transition-all cursor-pointer relative overflow-hidden bg-primary/5">
                       <div className="p-4 relative z-10">
                         <div className="flex items-start justify-between gap-2 mb-2">
                           <Badge 
@@ -289,9 +254,7 @@ export default function Notes() {
 
                 {/* Generate More Button */}
                 <div>
-                  <Button 
-                    className="w-full"
-                  >
+                  <Button className="w-full rounded-xl btn-primary h-12">
                     <Sparkles className="w-4 h-4 mr-2" />
                     Generate More
                   </Button>
