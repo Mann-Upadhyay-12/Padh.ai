@@ -173,7 +173,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
   };
 
   return (
-    <div className="w-full p-6 bg-card border border-border/50 text-foreground overflow-hidden">
+    <div className="w-full p-6 bg-primary/5 border border-primary/20 text-foreground overflow-hidden rounded-2xl">
       <div className="relative z-10 flex flex-col gap-6">
 
         {/* Left: Config */}
@@ -202,10 +202,10 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
                   <button
                     key={opt.id}
                     onClick={() => setDetail(opt.id)}
-                    className={`flex flex-col items-center justify-center px-3 py-2 border transition-colors rounded-sm ${detail === opt.id ? "bg-foreground text-background border-foreground" : "bg-background text-muted-foreground border-border hover:bg-muted/50 hover:text-foreground"}`}
+                    className={`flex flex-col items-center justify-center px-3 py-2 border-2 transition-colors rounded-xl ${detail === opt.id ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:border-border"}`}
                   >
                     <opt.icon className="w-3.5 h-3.5 mb-0.5" />
-                    <span className="text-[10px] font-medium">{opt.label}</span>
+                    <span className="text-[10px] font-bold">{opt.label}</span>
                   </button>
                 ))}
               </div>
@@ -214,12 +214,12 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
             {/* Tone */}
             <div className="space-y-1.5">
               <label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Tone</label>
-              <div className="flex bg-muted p-0.5 border border-border rounded-sm">
+              <div className="flex items-center gap-1 p-1 rounded-xl bg-card/60 border border-border/50">
                 {[{ id: "f", label: "Formal" }, { id: "n", label: "Casual" }].map(t => (
                   <button
                     key={t.id}
                     onClick={() => setTone(t.id)}
-                    className={`px-3 py-1.5 text-xs rounded-sm transition-colors ${tone === t.id ? "bg-background text-foreground shadow-sm border border-border/50" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`h-8 px-3 rounded-lg text-xs font-bold transition-all ${tone === t.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {t.label}
                   </button>
@@ -239,7 +239,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
                   <button
                     key={flag.id}
                     onClick={() => toggleFlag(flag.id)}
-                    className={`flex items-center gap-1.5 px-3 py-2 border transition-colors rounded-sm text-xs font-medium ${flags[flag.id] ? "bg-foreground text-background border-foreground" : "bg-background border-border text-muted-foreground hover:bg-muted/50 hover:text-foreground"}`}
+                    className={`flex items-center gap-1.5 px-3 py-2 border-2 transition-colors rounded-xl text-xs font-bold ${flags[flag.id] ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:border-border"}`}
                   >
                     <flag.icon className="w-3.5 h-3.5 shrink-0" />
                     {flag.label}
@@ -257,13 +257,13 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
                   placeholder="e.g. key mathematical derivations, major historical dates..."
-                  className="w-full bg-background border border-border/50 px-3 py-2 text-xs rounded-sm focus:outline-none focus:ring-1 focus:ring-primary/50 transition-all"
+                  className="w-full bg-background border border-primary/20 px-3 h-10 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-medium"
                 />
               </div>
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating || (!rawContent?.trim() && !topic.trim())}
-                className="px-6 py-2 font-semibold text-background bg-foreground hover:bg-foreground/90 disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-sm text-sm whitespace-nowrap h-[34px] flex items-center justify-center"
+                className="h-10 px-6 font-bold btn-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-xl text-sm whitespace-nowrap flex items-center justify-center shrink-0"
               >
                 {isGenerating ? (
                   <span className="flex items-center gap-2">
@@ -293,23 +293,23 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
               <div className="flex gap-2">
                 <button
                   onClick={handleCopy}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-sm text-xs hover:bg-muted/50 transition-colors"
+                  className="flex items-center gap-1.5 px-3 h-8 border-2 border-border/50 rounded-xl text-xs font-bold hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-all"
                 >
-                  {copied ? <Check className="w-3 h-3 text-green-500" /> : <Copy className="w-3 h-3" />}
+                  {copied ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5" />}
                   {copied ? "Copied" : "Copy"}
                 </button>
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-1.5 px-3 py-1.5 border border-border rounded-sm text-xs hover:bg-muted/50 transition-colors"
+                  className="flex items-center gap-1.5 px-3 h-8 border-2 border-border/50 rounded-xl text-xs font-bold hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-all"
                 >
-                  <Download className="w-3 h-3" />
+                  <Download className="w-3.5 h-3.5" />
                   .md
                 </button>
               </div>
             </div>
           )}
 
-          <div className="bg-muted/20 border border-border p-6 min-h-[500px] max-h-[calc(100vh-22rem)] rounded-sm overflow-y-auto">
+          <div className="bg-card/30 border border-border/40 p-6 min-h-[500px] max-h-[calc(100vh-22rem)] rounded-2xl overflow-y-auto">
             <AnimatePresence mode="wait">
               {!generatedNotes && !isGenerating && !error && (
                 <motion.div
