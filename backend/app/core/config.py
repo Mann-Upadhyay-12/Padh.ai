@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-1.5-flash"
     
-    OLLAMA_MODEL: str = "llama3"
+    OLLAMA_MODEL: str = "gemma4:e3b"
 
     class Config:
         env_file = ".env"
