@@ -143,7 +143,7 @@ export const navigationData: NavSection[] = [
     items: [
       { id: "home", label: "Home", href: "/" },
       { id: "research", label: "Research", href: "/research" },
-      { id: "library", label: "My Library", href: "/library" },
+      { id: "library", label: "My Courses", href: "/library" },
     ],
   },
   {
@@ -152,7 +152,7 @@ export const navigationData: NavSection[] = [
       { id: "flashcards", label: "Flashcards", href: "/flashcards" },
       { id: "quizzes", label: "Practice Quizzes", href: "/quizzes" },
       { id: "summaries", label: "Summaries", href: "/summaries" },
-      { id: "notes", label: "Smart Notes", href: "/notes" },
+      { id: "notes", label: "Notes", href: "/notes" },
     ],
   },
   {
@@ -182,7 +182,7 @@ export const promptSuggestions: PromptSuggestion[] = [
   { id: "explain", text: "Explain this concept" },
   { id: "quiz", text: "Create a quiz" },
   { id: "flashcards", text: "Generate flashcards" },
-  { id: "notes", text: "Take smart notes" },
+  { id: "notes", text: "Take notes" },
 ];
 
 // Featured content cards

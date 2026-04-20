@@ -31,7 +31,7 @@ class BaseAgent:
         else:
             # Fallback to local Ollama
             ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
-            ollama_model = os.getenv("OLLAMA_MODEL", "dolphin-llama3:latest")
+            ollama_model = os.getenv("OLLAMA_MODEL", "gemma4:e2b")
             print(f"Initializing {self.name} with model: {ollama_model} at {ollama_base_url}")
             self.llm = ChatOllama(
                 model=ollama_model,

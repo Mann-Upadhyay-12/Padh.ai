@@ -88,25 +88,25 @@ function MarkdownRenderer({ content }: { content: string }) {
           }
           return <code className="px-1 py-0.5 bg-muted rounded text-xs font-mono" {...props}>{children}</code>;
         },
-        h1: ({ children }) => <h1 className="text-2xl font-bold mb-3 mt-6 first:mt-0 border-b border-border pb-2">{children}</h1>,
+        h1: ({ children }) => <h1 className="text-2xl font-bold mb-3 mt-6 first:mt-0">{children}</h1>,
         h2: ({ children }) => <h2 className="text-xl font-bold mb-2 mt-5">{children}</h2>,
-        h3: ({ children }) => <h3 className="text-lg font-semibold mb-2 mt-4">{children}</h3>,
-        p: ({ children }) => <p className="mb-3 leading-relaxed">{children}</p>,
-        ul: ({ children }) => <ul className="list-disc pl-5 mb-3 space-y-1">{children}</ul>,
-        ol: ({ children }) => <ol className="list-decimal pl-5 mb-3 space-y-1">{children}</ol>,
+        h3: ({ children }) => <h3 className="text-lg font-bold mb-2 mt-4">{children}</h3>,
+        p: ({ children }) => <p className="mb-3 leading-relaxed text-muted-foreground">{children}</p>,
+        ul: ({ children }) => <ul className="list-disc pl-5 mb-3 space-y-1 text-muted-foreground">{children}</ul>,
+        ol: ({ children }) => <ol className="list-decimal pl-5 mb-3 space-y-1 text-muted-foreground">{children}</ol>,
         li: ({ children }) => <li className="text-sm leading-relaxed">{children}</li>,
         blockquote: ({ children }) => (
-          <blockquote className="border-l-4 border-primary/50 pl-4 my-3 text-muted-foreground italic">{children}</blockquote>
+          <blockquote className="border-l-4 border-primary/20 pl-4 my-3 text-muted-foreground italic">{children}</blockquote>
         ),
         table: ({ children }) => (
           <div className="overflow-x-auto my-4">
             <table className="text-sm border-collapse w-full">{children}</table>
           </div>
         ),
-        th: ({ children }) => <th className="border border-border px-3 py-2 bg-muted font-semibold text-left">{children}</th>,
-        td: ({ children }) => <td className="border border-border px-3 py-2">{children}</td>,
+        th: ({ children }) => <th className="border border-border px-3 py-2 bg-muted font-bold text-left">{children}</th>,
+        td: ({ children }) => <td className="border border-border px-3 py-2 text-muted-foreground">{children}</td>,
         strong: ({ children }) => <strong className="font-bold text-foreground">{children}</strong>,
-        hr: () => <hr className="border-border my-4" />,
+        hr: () => <div className="h-px bg-transparent my-8" />,
       }}
     >
       {content}
@@ -173,27 +173,26 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
   };
 
   return (
-    <div className="w-full p-6 bg-primary/5 border border-primary/20 text-foreground overflow-hidden rounded-2xl">
+    <div className="w-full p-6 bg-card border border-border text-foreground overflow-hidden rounded-xl">
       <div className="relative z-10 flex flex-col gap-6">
 
         {/* Left: Config */}
-        {/* Config Strip */}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
-            <div className="p-2 border border-border bg-muted/50 rounded-md">
+            <div className="p-2 border border-border bg-muted rounded-lg">
               <Bot className="w-5 h-5 text-foreground" />
             </div>
             <div>
               <h2 className="text-xl font-bold tracking-tight">AI Note Generator</h2>
-              <p className="text-xs text-muted-foreground">Configure your learning format.</p>
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Configure your learning format</p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-end gap-4">
             {/* Detail Level */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Detail Level</label>
-              <div className="flex gap-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Detail Level</label>
+              <div className="flex gap-1.5 p-1 bg-muted rounded-lg border border-border">
                 {[
                   { id: "m", icon: Minus, label: "Brief" },
                   { id: "a", icon: AlignLeft, label: "Normal" },
@@ -202,10 +201,10 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
                   <button
                     key={opt.id}
                     onClick={() => setDetail(opt.id)}
-                    className={`flex flex-col items-center justify-center px-3 py-2 border-2 transition-colors rounded-xl ${detail === opt.id ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:border-border"}`}
+                    className={`flex items-center gap-1.5 px-3 h-8 transition-colors rounded-md text-xs font-bold ${detail === opt.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
-                    <opt.icon className="w-3.5 h-3.5 mb-0.5" />
-                    <span className="text-[10px] font-bold">{opt.label}</span>
+                    <opt.icon className="w-3.5 h-3.5" />
+                    {opt.label}
                   </button>
                 ))}
               </div>
@@ -213,13 +212,13 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
 
             {/* Tone */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Tone</label>
-              <div className="flex items-center gap-1 p-1 rounded-xl bg-card/60 border border-border/50">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tone</label>
+              <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border">
                 {[{ id: "f", label: "Formal" }, { id: "n", label: "Casual" }].map(t => (
                   <button
                     key={t.id}
                     onClick={() => setTone(t.id)}
-                    className={`h-8 px-3 rounded-lg text-xs font-bold transition-all ${tone === t.id ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`h-8 px-3 rounded-md text-xs font-bold transition-all ${tone === t.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {t.label}
                   </button>
@@ -229,8 +228,8 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
 
             {/* Feature Flags */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Extras</label>
-              <div className="flex gap-1.5">
+              <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Extras</label>
+              <div className="flex gap-1.5 p-1 bg-muted rounded-lg border border-border">
                 {[
                   { id: "i" as const, label: "Diagrams", icon: Sparkles },
                   { id: "c" as const, label: "Flashcards", icon: BookOpen },
@@ -239,7 +238,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
                   <button
                     key={flag.id}
                     onClick={() => toggleFlag(flag.id)}
-                    className={`flex items-center gap-1.5 px-3 py-2 border-2 transition-colors rounded-xl text-xs font-bold ${flags[flag.id] ? "border-primary bg-primary/10 text-primary" : "border-border/50 bg-background text-muted-foreground hover:bg-muted/50 hover:text-foreground hover:border-border"}`}
+                    className={`flex items-center gap-1.5 px-3 h-8 transition-colors rounded-md text-xs font-bold ${flags[flag.id] ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     <flag.icon className="w-3.5 h-3.5 shrink-0" />
                     {flag.label}
@@ -251,37 +250,24 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
             {/* Generate Button Area with Topic Input */}
             <div className="flex-1 min-w-[300px] flex gap-3 items-end">
               <div className="flex-1 space-y-1.5">
-                <label className="text-[10px] font-bold tracking-widest text-muted-foreground uppercase opacity-70">Focus Area (Optional)</label>
+                <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Focus Area (Optional)</label>
                 <input 
                   type="text"
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  placeholder="e.g. key mathematical derivations, major historical dates..."
-                  className="w-full bg-background border border-primary/20 px-3 h-10 text-xs rounded-xl focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all font-medium"
+                  placeholder="e.g. key mathematical derivations..."
+                  className="w-full bg-background border border-border px-3 h-10 text-xs rounded-lg focus:outline-none focus:ring-1 focus:ring-primary transition-all font-medium"
                 />
               </div>
               <button
                 onClick={handleGenerate}
                 disabled={isGenerating || (!rawContent?.trim() && !topic.trim())}
-                className="h-10 px-6 font-bold btn-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-xl text-sm whitespace-nowrap flex items-center justify-center shrink-0"
+                className="h-10 px-6 font-bold btn-primary disabled:opacity-40 disabled:cursor-not-allowed transition-all rounded-lg text-xs whitespace-nowrap flex items-center justify-center shrink-0"
               >
-                {isGenerating ? (
-                  <span className="flex items-center gap-2">
-                    <motion.div animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2, ease: "linear" }}>
-                      <BrainCircuit className="w-4 h-4" />
-                    </motion.div>
-                    Processing...
-                  </span>
-                ) : (
-                  "Generate AI Notes"
-                )}
+                {isGenerating ? "Processing..." : "Generate AI Notes"}
               </button>
             </div>
           </div>
-
-          {/* {!rawContent?.trim() && !topic.trim() && (
-            <p className="text-xs text-muted-foreground">Provide a topic or upload a document to generate notes.</p>
-          )} */}
         </div>
 
         {/* Right: Output */}
@@ -289,27 +275,27 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
           {/* Toolbar when notes exist */}
           {generatedNotes && (
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs text-muted-foreground font-medium uppercase tracking-wide">Preview</span>
+              <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Preview</span>
               <div className="flex gap-2">
                 <button
                   onClick={handleCopy}
-                  className="flex items-center gap-1.5 px-3 h-8 border-2 border-border/50 rounded-xl text-xs font-bold hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-all"
+                  className="flex items-center gap-1.5 px-3 h-8 border border-border rounded-md text-[10px] font-black uppercase tracking-widest hover:bg-muted transition-all"
                 >
-                  {copied ? <Check className="w-3.5 h-3.5 text-primary" /> : <Copy className="w-3.5 h-3.5" />}
+                  {copied ? <Check className="w-3 h-3 text-primary" /> : <Copy className="w-3 h-3" />}
                   {copied ? "Copied" : "Copy"}
                 </button>
                 <button
                   onClick={handleDownload}
-                  className="flex items-center gap-1.5 px-3 h-8 border-2 border-border/50 rounded-xl text-xs font-bold hover:border-primary/50 hover:bg-primary/5 hover:text-primary transition-all"
+                  className="flex items-center gap-1.5 px-3 h-8 border border-border rounded-md text-[10px] font-black uppercase tracking-widest hover:bg-muted transition-all"
                 >
-                  <Download className="w-3.5 h-3.5" />
+                  <Download className="w-3 h-3" />
                   .md
                 </button>
               </div>
             </div>
           )}
 
-          <div className="bg-card/30 border border-border/40 p-6 min-h-[500px] max-h-[calc(100vh-22rem)] rounded-2xl overflow-y-auto">
+          <div className="bg-background border border-border p-6 min-h-[500px] max-h-[calc(100vh-22rem)] rounded-xl overflow-y-auto shadow-inner shadow-black/5">
             <AnimatePresence mode="wait">
               {!generatedNotes && !isGenerating && !error && (
                 <motion.div

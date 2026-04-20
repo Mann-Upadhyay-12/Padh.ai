@@ -175,6 +175,7 @@ class MindMapNode(BaseModel):
     x: float
     y: float
     parentId: Optional[str] = None
+    description: Optional[str] = None
 
 class MindMapGenResponse(BaseModel):
     nodes: List[MindMapNode]

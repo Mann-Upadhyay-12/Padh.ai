@@ -15,13 +15,13 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground p-8">
-      <div className="max-w-4xl mx-auto">
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <header className="mb-12">
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-4xl font-bold mb-2">My Profile</h1>
-              <p className="text-muted-foreground">Manage your account settings.</p>
+              <h1 className="heading-1 mb-2">My Profile</h1>
+              <p className="text-muted-foreground">Manage your personal information and account actions.</p>
             </div>
             <Link href="/settings">
               <Button variant="outline" className="flex items-center gap-2">
@@ -32,9 +32,9 @@ export default function ProfilePage() {
           </div>
         </header>
 
-        <div className="space-y-8">
+        <div className="max-w-4xl space-y-8">
           <div className="p-6 bg-card border border-border rounded-lg">
-            <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+            <h2 className="heading-2 mb-6 flex items-center gap-2">
               <User className="w-6 h-6 text-primary" />
               User Information
             </h2>

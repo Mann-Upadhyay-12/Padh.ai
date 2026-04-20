@@ -18,7 +18,8 @@ YOU MUST RESPOND WITH VALID JSON ONLY. Use exactly this schema:
       "text": "Name of node",
       "x": 300.0,
       "y": 200.0,
-      "parentId": "id_of_parent_node_or_null"
+      "parentId": "id_of_parent_node_or_null",
+      "description": "A 1-2 sentence detailed explanation of this concept and how it relates to the broader map."
     }
   ]
 }

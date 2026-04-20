@@ -64,38 +64,14 @@ export default function Settings() {
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <div className="border-b sticky top-0 z-40 bg-background">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/')}
-                  className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">Settings</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="max-w-4xl mx-auto p-8">
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <h1 className="heading-1 mb-2">Settings</h1>
           <p className="body text-muted-foreground">Manage your account and preferences</p>
         </div>
 
-        <div className="space-y-6">
+        <div className="max-w-4xl space-y-6">
           {/* Profile Settings */}
           <Card>
             <CardHeader>
@@ -213,7 +189,6 @@ export default function Settings() {
                   }
                 />
               </div>
-              <Separator />
               <div className="flex items-center justify-between">
                 <div>
                   <Label>Study Reminders</Label>
@@ -261,7 +236,6 @@ export default function Settings() {
                   }
                 />
               </div>
-              <Separator />
               <div className="flex items-center justify-between">
                 <div>
                   <Label>Share Progress</Label>

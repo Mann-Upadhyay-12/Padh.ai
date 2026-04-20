@@ -4,7 +4,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { Header } from "@/components/layout/Header";
+import { ViewModeProvider } from "@/hooks/use-view-mode";
+import { AppSidebar } from "@/components/layout/AppSidebar";
+import { TopBar } from "@/components/layout/TopBar";
 import Home from "@/pages/Home";
 import CoursePage from "@/pages/CoursePage";
 import LibraryPage from "./pages/LibraryPage";
@@ -36,75 +38,98 @@ function KeyboardShortcutsProvider({ children }: { children: React.ReactNode }) 
   return <>{children}</>;
 }
 
-// const ProtectedRoute = ({ component: Component, ...rest }: { component: React.ComponentType, path: string }) => {
-//   const { user, loading } = useAuth();
-//
-//   if (loading) {
-//     return <div>Loading...</div>;
-//   }
-//
-//   if (!user) {
-//     return <Redirect to="/login" />;
-//   }
-//
-//   return <Route {...rest} component={Component} />;
-// };
-//
-//
+// ProtectedRoute: renders inside a <Route> so wouter params are in context
+// AND passes params as props for components that use the prop pattern
+const ProtectedRoute = ({
+  component: Component,
+  path,
+}: {
+  component: React.ComponentType<any>;
+  path: string;
+}) => {
+  const { user, loading } = useAuth();
+  return (
+    <Route path={path}>
+      {(params) => {
+        if (loading) {
+          return (
+            <div className="flex-1 flex items-center justify-center min-h-screen">
+              <div className="flex flex-col items-center gap-4">
+                <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+                <p className="text-muted-foreground text-sm font-medium">Loading...</p>
+              </div>
+            </div>
+          );
+        }
+        return user ? <Component params={params ?? {}} /> : <Redirect to="/login" />;
+      }}
+    </Route>
+  );
+};
+
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      
-      <Route path="/library" component={LibraryPage} />
-      <Route path="/mode/focus" component={FocusMode} />
-      <Route path="/mode/test" component={TestMode} />
-      <Route path="/mode/revise" component={WorkMode} />
-      <Route path="/research" component={Home} />
-      <Route path="/safety" component={Home} />
-      <Route path="/business" component={Home} />
-      <Route path="/developers" component={Home} />
-      <Route path="/chatgpt" component={Home} />
-      <Route path="/sora" component={Home} />
-      <Route path="/stories" component={Home} />
-      <Route path="/company" component={Home} />
-      <Route path="/news" component={Home} />
-
-      <Route path="/settings" component={Settings} />
-      <Route path="/support" component={Support} />
-      <Route path="/@me" component={Settings} />
-      <Route path="/@me/profile" component={ProfilePage} />
-      
-      <Route path="/@me/content" component={LibraryPage} />
-      <Route path="/@me/content/:courseId" component={CoursePage} />
-      <Route path="/@me/content/:courseId/summary" component={Summary} />
-      <Route path="/@me/content/:courseId/notes" component={Notes} />
-      <Route path="/@me/content/:courseId/flashcards" component={Flashcards} />
-      <Route path="/@me/content/:courseId/mindmaps" component={MindMaps} />
-      <Route path="/@me/content/:courseId/quiz" component={Quiz} />
-      <Route path="/@me/content/:courseId/tests" component={TestReview} />
-      <Route path="/@me/content/:courseId/:stepId" component={FocusMode} />
       <Route path="/login" component={LoginPage} />
       <Route path="/temp-signup" component={TempSignup} />
-      <Route path="/teacher/dashboard" component={TeacherDashboard} />
-      <Route path="/teacher/sessions/:sessionId" component={TeacherSessionDetailPage} />
-      <Route path="/enroll" component={EnrollPage} />
+      <Route path="/support" component={Support} />
+
+      <ProtectedRoute path="/library" component={LibraryPage} />
+      <ProtectedRoute path="/settings" component={Settings} />
+      <ProtectedRoute path="/@me" component={Settings} />
+      <ProtectedRoute path="/@me/profile" component={ProfilePage} />
+      <ProtectedRoute path="/@me/content" component={LibraryPage} />
+      <ProtectedRoute path="/@me/content/:courseId" component={CoursePage} />
+      <Route path="/@me/content/:courseId/overview">
+        {(params) => <Redirect to={`/@me/content/${params.courseId}`} />}
+      </Route>
+      <ProtectedRoute path="/@me/content/:courseId/summary" component={Summary} />
+      <ProtectedRoute path="/@me/content/:courseId/notes" component={Notes} />
+      <ProtectedRoute path="/@me/content/:courseId/flashcards" component={Flashcards} />
+      <ProtectedRoute path="/@me/content/:courseId/mindmaps" component={MindMaps} />
+      <ProtectedRoute path="/@me/content/:courseId/quiz" component={Quiz} />
+      <ProtectedRoute path="/@me/content/:courseId/tests" component={TestReview} />
+      <ProtectedRoute path="/@me/content/:courseId/:stepId" component={FocusMode} />
+
+      <ProtectedRoute path="/mode/focus" component={FocusMode} />
+      <ProtectedRoute path="/mode/test" component={TestMode} />
+      <ProtectedRoute path="/mode/revise" component={WorkMode} />
+      <ProtectedRoute path="/teacher/dashboard" component={TeacherDashboard} />
+      <ProtectedRoute path="/teacher/sessions/:sessionId" component={TeacherSessionDetailPage} />
+      <ProtectedRoute path="/enroll" component={EnrollPage} />
+
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function LayoutWrapper({ children }: { children: React.ReactNode }) {
+// Public routes that render fullscreen without sidebar/topbar
+const FULLSCREEN_ROUTES = ["/login", "/temp-signup"];
+
+function AppLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const isAuthPage = location === "/login" || location === "/temp-signup";
+  const { user, loading } = useAuth();
+
+  const isFullscreen = FULLSCREEN_ROUTES.some((r) => location === r);
+
+  if (isFullscreen || (!user && !loading)) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        {children}
+        <Toaster />
+      </div>
+    );
+  }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      {!isAuthPage && <Header />}
-      <main className="flex flex-1 flex-col">
-        {children}
-      </main>
-      {!isAuthPage && <CommandPalette />}
+    <div className="flex h-screen bg-background overflow-hidden relative">
+      <AppSidebar />
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden relative">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto relative w-full">{children}</main>
+      </div>
+      <CommandPalette />
       <Toaster />
     </div>
   );
@@ -115,13 +140,15 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
+          <ViewModeProvider>
             <TooltipProvider>
               <KeyboardShortcutsProvider>
-                <LayoutWrapper>
+                <AppLayout>
                   <Router />
-                </LayoutWrapper>
+                </AppLayout>
               </KeyboardShortcutsProvider>
             </TooltipProvider>
+          </ViewModeProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

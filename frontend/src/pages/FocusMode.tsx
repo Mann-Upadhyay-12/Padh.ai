@@ -419,6 +419,18 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   const [aiAlertMessage, setAiAlertMessage] = useState<string>("");
   const { user, authorizedFetch } = useAuth();
   
+  // Prevent parent scrolling in focus mode
+  useEffect(() => {
+    const main = document.querySelector('main');
+    if (main) {
+      const originalOverflow = main.style.overflow;
+      main.style.overflow = 'hidden';
+      return () => {
+        main.style.overflow = originalOverflow;
+      };
+    }
+  }, []);
+
   // Get query from URL
   const searchParams = new URLSearchParams(window.location.search);
   const initialQuery = searchParams.get('q');
@@ -648,7 +660,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   };
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden font-sans relative">
+    <div className="flex h-full overflow-hidden font-sans relative">
         {/* Attention Check Overlay */}
         <AnimatePresence>
             {showAttentionOverlay && attentionCheck && (
@@ -656,12 +668,12 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     initial={{ opacity: 0 }} 
                     animate={{ opacity: 1 }} 
                     exit={{ opacity: 0 }}
-                    className="absolute inset-0 z-[100] bg-background/80 backdrop-blur-md flex items-center justify-center p-6"
+                    className="absolute inset-0 z-[100] bg-background/80 flex items-center justify-center p-6"
                 >
                     <motion.div 
                         initial={{ scale: 0.9, y: 20 }}
                         animate={{ scale: 1, y: 0 }}
-                        className="max-w-md w-full bg-card border border-border shadow-2xl p-8 rounded-2xl space-y-6"
+                        className="max-w-md w-full bg-card border border-border shadow-2xl p-8 rounded-xl space-y-6"
                     >
                         <div className="flex items-center gap-3 text-primary mb-2">
                             <Sparkles className="w-6 h-6" />
@@ -677,7 +689,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                                 value={attentionInput}
                                 onChange={(e) => setAttentionInput(e.target.value)}
                                 placeholder="Type your answer here..."
-                                className="w-full h-32 p-4 rounded-xl border border-border bg-muted/30 focus:ring-2 focus:ring-primary outline-none transition-all resize-none text-sm"
+                                className="w-full h-32 p-4 rounded-lg border border-border bg-muted focus:ring-1 focus:ring-primary outline-none transition-all resize-none text-sm"
                             />
                             
                             {attentionFeedback && (
@@ -693,17 +705,12 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                                 className="w-full h-12 text-md font-bold"
                                 disabled={isVerifyingAttention || !attentionInput.trim()}
                             >
-                                {isVerifyingAttention ? (
-                                    <span className="flex items-center gap-2">
-                                        <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin" />
-                                        Verifying...
-                                    </span>
-                                ) : "Submit Answer"}
+                                {isVerifyingAttention ? "Verifying..." : "Submit Answer"}
                             </Button>
                         </div>
                         
                         <p className="text-[10px] text-center text-muted-foreground uppercase tracking-widest">
-                            Progress locked until verification
+                            Progress locked
                         </p>
                     </motion.div>
                 </motion.div>
@@ -711,59 +718,58 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
         </AnimatePresence>
 
         {/* Mini Sidebar */}
-        <div className="w-16 flex-shrink-0 border-r border-border bg-card flex flex-col items-center py-4 space-y-4">
+        <div className="w-14 flex-shrink-0 border-r border-border bg-card flex flex-col items-center py-4 space-y-4">
             <Button 
                 variant={activeView === 'focus' ? 'secondary' : 'ghost'} 
                 size="icon" 
-                className="h-10 w-10"
+                className="h-9 w-9 rounded-md"
                 onClick={() => setActiveActiveView('focus')}
-                title="Focus Mode"
+                title="Reader"
             >
-                <BookOpen className="h-5 w-5" />
+                <BookOpen className="h-4 h-4" />
             </Button>
             <Button 
                 variant={activeView === 'books' ? 'secondary' : 'ghost'} 
                 size="icon" 
-                className="h-10 w-10"
+                className="h-9 w-9 rounded-md"
                 onClick={() => setActiveActiveView('books')}
-                title="Session Resources"
+                title="Materials"
             >
-                <FileText className="h-5 w-5" />
+                <FileText className="h-4 h-4" />
             </Button>
             <Button 
                 variant={activeView === 'notes' ? 'secondary' : 'ghost'} 
                 size="icon" 
-                className="h-10 w-10"
+                className="h-9 w-9 rounded-md"
                 onClick={() => setActiveActiveView('notes')}
-                title="Batch Notes & Announcements"
+                title="Feed"
             >
-                <PenTool className="h-5 w-5" />
+                <PenTool className="h-4 h-4" />
             </Button>
             <Button 
                 variant={activeView === 'tests' || activeView === 'quiz' ? 'secondary' : 'ghost'} 
                 size="icon" 
-                className="h-10 w-10"
+                className="h-9 w-9 rounded-md"
                 onClick={() => setActiveActiveView('tests')}
                 title="Assessments"
             >
-                <ClipboardCheck className="h-5 w-5" />
+                <ClipboardCheck className="h-4 h-4" />
             </Button>
         </div>
 
         {/* Main Content */}
         <div className="flex-1 flex overflow-hidden">
-            <div className="flex-[6] border-r border-border overflow-hidden h-full flex flex-col">
+            <div className="flex-[7] border-r border-border overflow-hidden h-full flex flex-col">
                 {activeView === 'focus' && (
                     pdfUrl ? (
                         <>
                             <div className="bg-card border-b border-border px-4 py-2 flex-shrink-0 flex items-center justify-between">
                                 <div className="flex items-center gap-2">
-                                    <Badge variant="outline" className="text-[10px] uppercase text-primary">Live Session</Badge>
-                                    <span className="text-sm font-medium truncate max-w-[200px]">{fileName}</span>
+                                    <Badge variant="outline" className="text-[10px] uppercase text-primary border-primary/20">Live View</Badge>
+                                    <span className="text-xs font-bold truncate max-w-[200px]">{fileName}</span>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <Button variant="ghost" size="sm" className="h-8 text-xs"><Plus className="w-3 h-3 mr-1" /> Add Note</Button>
-                                    <Button variant="ghost" size="icon" onClick={() => setPdfUrl(null)} className="h-8 w-8"><X className="w-4 h-4" /></Button>
+                                    <Button variant="ghost" size="icon" onClick={() => setPdfUrl(null)} className="h-7 w-7"><X className="w-3.5 h-3.5" /></Button>
                                 </div>
                             </div>
                             {activeResourceType === 'video' ? (
@@ -781,24 +787,24 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                         </>
                     ) : (
                         <div className="flex-1 flex flex-col items-center justify-center p-12 text-center space-y-6">
-                            <div className="w-24 h-24 bg-primary/10 rounded-full flex items-center justify-center">
-                                <BookOpen className="w-12 h-12 text-primary" />
+                            <div className="w-20 h-20 bg-muted rounded-xl flex items-center justify-center">
+                                <BookOpen className="w-10 h-10 text-muted-foreground" />
                             </div>
                             <div className="max-w-sm">
-                                <h2 className="text-2xl font-bold">No Resource Active</h2>
-                                <p className="text-muted-foreground mt-2">Select a document from resources or upload a new one to start your focus session.</p>
+                                <h2 className="text-xl font-bold">No Resource Active</h2>
+                                <p className="text-muted-foreground mt-2 text-sm">Select a document from resources or upload a new one to start your focus session.</p>
                             </div>
-                            <Button onClick={() => setActiveActiveView('books')}>Browse Resources</Button>
+                            <Button variant="outline" onClick={() => setActiveActiveView('books')}>Browse Resources</Button>
                         </div>
                     )
                 )}
 
                 {activeView === 'books' && (
-                    <div className="flex-1 flex flex-col bg-background p-8">
-                        <div className="flex items-center justify-between mb-8">
+                    <div className="flex-1 flex flex-col bg-background p-6">
+                        <div className="flex items-center justify-between mb-6">
                             <div>
-                                <h2 className="text-3xl font-bold">Session Resources</h2>
-                                <p className="text-muted-foreground">All materials uploaded by your teacher</p>
+                                <h2 className="heading-1">Course Materials</h2>
+                                <p className="text-xs text-muted-foreground uppercase font-bold tracking-tighter">Resources assigned to this module</p>
                             </div>
                             
                             <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
@@ -904,21 +910,21 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                             </Dialog>
                         </div>
 
-                        <ScrollArea className="flex-1">
-                            <div className="grid grid-cols-2 gap-4">
+                        <ScrollArea className="flex-1 pr-2">
+                            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4 pb-8">
                                 {topic?.pdfs?.map(pdf => (
-                                    <div key={pdf.id} className="p-5 rounded-2xl border border-border bg-card hover:border-primary transition-all cursor-pointer group" onClick={() => handleResourceClick(pdf)}>
-                                        <div className="flex items-center gap-4">
-                                            <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${pdf.source_type === 'video' ? 'bg-red-500/10 text-red-500' : 'bg-blue-500/10 text-blue-500'}`}>
-                                                {pdf.source_type === 'video' ? <Video className="w-6 h-6" /> : <FileIcon className="w-6 h-6" />}
+                                    <div key={pdf.id} className="p-4 rounded-lg border border-border bg-card hover:border-primary/50 transition-all cursor-pointer group shadow-none" onClick={() => handleResourceClick(pdf)}>
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-10 h-10 rounded-md bg-muted border border-border flex items-center justify-center shrink-0">
+                                                {pdf.source_type === 'video' ? <Video className="w-4 h-4 text-primary" /> : <FileIcon className="w-4 h-4 text-primary" />}
                                             </div>
                                             <div className="flex-1 min-w-0">
-                                                <p className="font-bold truncate">{pdf.filename}</p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {pdf.source_type === 'video' ? 'Video Lecture' : `PDF Document • ${pdf.pages || 0} Pages`}
+                                                <p className="text-sm font-bold truncate group-hover:text-primary transition-colors">{pdf.filename}</p>
+                                                <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-black">
+                                                    {pdf.source_type === 'video' ? 'Video' : `PDF • ${pdf.pages || 0} Pages`}
                                                 </p>
                                             </div>
-                                            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
                                         </div>
                                     </div>
                                 ))}
@@ -928,33 +934,33 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                 )}
 
                 {activeView === 'notes' && (
-                    <div className="flex-1 flex flex-col bg-background p-8">
-                        <div className="flex items-center justify-between mb-8">
-                            <h2 className="text-3xl font-bold flex items-center gap-3"><PenTool className="text-primary" /> Class Feed</h2>
-                            <Button size="sm" variant="outline" className="gap-2 text-yellow-600 border-yellow-200 bg-yellow-50"><Sparkles className="w-4 h-4" /> AI Summary</Button>
+                    <div className="flex-1 flex flex-col bg-background p-6">
+                        <div className="flex items-center justify-between mb-6">
+                            <h2 className="heading-1 flex items-center gap-2"><PenTool className="text-primary w-5 h-5" /> Course Feed</h2>
+                            <Button size="sm" variant="outline" className="h-8 gap-2 text-xs"><Sparkles className="w-3.5 h-3.5" /> AI Summary</Button>
                         </div>
                         
-                        <div className="mb-8 p-4 bg-primary/5 border border-primary/10 rounded-2xl">
-                            <div className="flex items-center gap-2 mb-2">
-                                <Bell className="w-4 h-4 text-primary" />
-                                <span className="text-xs font-bold uppercase tracking-wider text-primary">Announcement from Prof. Miller</span>
+                        <div className="mb-6 p-4 bg-muted border border-border rounded-lg">
+                            <div className="flex items-center gap-2 mb-1.5">
+                                <Bell className="w-3 h-3 text-primary" />
+                                <span className="text-[10px] font-black uppercase tracking-widest text-primary">Announcement</span>
                             </div>
-                            <p className="text-sm font-medium">"Please review Section 2.3 before tomorrow's live session. We'll be doing a hands-on exercise."</p>
+                            <p className="text-xs font-medium italic opacity-80">"Please review Section 2.3 before tomorrow's live session."</p>
                         </div>
 
-                        <ScrollArea className="flex-1 pr-4">
-                            <div className="space-y-6">
-                                <div className="p-6 rounded-2xl border border-border bg-card space-y-4">
+                        <ScrollArea className="flex-1 pr-2">
+                            <div className="space-y-4">
+                                <div className="p-4 rounded-lg border border-border bg-card space-y-3 shadow-none">
                                     <div className="flex items-center justify-between">
-                                        <Badge>Batch Note</Badge>
-                                        <span className="text-xs text-muted-foreground">Updated 10m ago</span>
+                                        <Badge variant="outline" className="text-[9px] uppercase tracking-tighter border-border">System Note</Badge>
+                                        <span className="text-[10px] text-muted-foreground font-bold">10m ago</span>
                                     </div>
-                                    <div className="text-lg font-medium outline-none" contentEditable>
-                                        Fundamental thermodynamics relies on 3 main laws. The 2nd law defines entropy...
+                                    <div className="text-sm leading-relaxed outline-none" contentEditable>
+                                        Fundamental thermodynamics relies on 3 main laws.
                                     </div>
                                     <div className="flex gap-2">
-                                        <Button variant="ghost" size="sm" className="h-7 text-[10px] bg-muted">Edit</Button>
-                                        <Button variant="ghost" size="sm" className="h-7 text-[10px] text-primary bg-primary/5">Ask AI to clarify</Button>
+                                        <Button variant="ghost" size="sm" className="h-6 text-[9px] bg-muted">Edit</Button>
+                                        <Button variant="ghost" size="sm" className="h-6 text-[9px] text-primary hover:bg-muted">Ask AI</Button>
                                     </div>
                                 </div>
                             </div>
@@ -963,28 +969,29 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                 )}
 
                 {activeView === 'tests' && (
-                    <div className="flex-1 flex flex-col bg-background p-8">
-                        <h2 className="text-3xl font-bold mb-8">Assessments</h2>
-                        <div className="space-y-4">
-                            <div className="p-6 rounded-2xl border-2 border-primary/20 bg-primary/5 flex items-center justify-between cursor-pointer hover:bg-primary/10 transition-colors" onClick={() => setActiveActiveView('quiz')}>
+                    <div className="flex-1 flex flex-col bg-background p-6">
+                        <h2 className="heading-1 mb-6">Assessments</h2>
+                        <div className="space-y-3">
+                            <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between cursor-pointer hover:border-primary/50 transition-colors shadow-none" onClick={() => setActiveActiveView('quiz')}>
                                 <div className="flex items-center gap-4">
-                                    <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20"><ClipboardCheck className="w-7 h-7" /></div>
+                                    <div className="w-10 h-10 rounded-md bg-muted border border-border flex items-center justify-center text-primary"><ClipboardCheck className="w-5 h-5" /></div>
                                     <div>
-                                        <p className="text-lg font-bold">Chapter 1 Proficiency Test</p>
-                                        <p className="text-sm text-muted-foreground">Teacher Assigned • 10 Questions • 15 Mins</p>
+                                        <p className="text-sm font-bold">Module Proficiency Test</p>
+                                        <p className="text-[10px] text-muted-foreground uppercase font-black">Course Assigned • 10 Questions</p>
                                     </div>
                                 </div>
-                                <Button className="rounded-full px-6">Start Now</Button>
+                                <Button size="sm" variant="outline" className="h-8">Start Now</Button>
                             </div>
                             
-                            <Separator className="my-8" />
-                            <h3 className="text-sm font-bold uppercase text-muted-foreground tracking-widest mb-4">Recent Results</h3>
-                            <div className="p-4 rounded-xl border border-border flex items-center justify-between opacity-70">
-                                <div className="flex items-center gap-3">
-                                    <div className="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center text-green-600 font-bold">85%</div>
-                                    <p className="font-medium">Practice: Laws of Thermo</p>
+                            <div className="pt-8">
+                                <h3 className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">Recent Results</h3>
+                                <div className="p-3 rounded-lg border border-border bg-muted/30 flex items-center justify-between opacity-80">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-9 h-9 rounded-md bg-green-500/10 flex items-center justify-center text-green-600 font-bold text-xs">85%</div>
+                                        <p className="text-xs font-medium">Laws of Thermodynamics</p>
+                                    </div>
+                                    <span className="text-[9px] text-muted-foreground font-bold">Yesterday</span>
                                 </div>
-                                <span className="text-xs text-muted-foreground">Yesterday</span>
                             </div>
                         </div>
                     </div>
@@ -994,15 +1001,16 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
             </div>
 
             {/* Right Pane: AI Assistant */}
-            <div className="flex-[4] flex flex-col overflow-hidden h-full bg-card">
-                <div className="bg-card border-b border-border px-4 py-3 flex items-center justify-between">
+            <div className="flex-[3] flex flex-col overflow-hidden h-full bg-background border-l border-border">
+                <div className="bg-background px-4 py-3 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-sm font-bold">Padh AI Assistant</span>
+                        <div className="w-1.5 h-1.5 rounded-full bg-info" />
+                        <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tutor Assistant</span>
                     </div>
-                    <Badge variant="outline" className="text-[10px] uppercase">v1.0</Badge>
                 </div>
-                <ChatInterface onSendMessage={handleChatMessage} addBotMessage={aiAlertMessage} />
+                <div className="flex-1 overflow-hidden relative">
+                    <ChatInterface onSendMessage={handleChatMessage} addBotMessage={aiAlertMessage} />
+                </div>
             </div>
         </div>
     </div>

@@ -127,9 +127,9 @@ const ChatInterface = forwardRef(({
   };
 
   return (
-    <div className="flex flex-col bg-background h-full overflow-hidden rounded-lg border border-border transition-all shadow-sm">
+    <div className="flex flex-col bg-background h-full overflow-hidden rounded-lg border border-border shadow-sm">
       {title && (
-        <div className="bg-card/30 backdrop-blur-lg border-b border-border px-6 py-4 flex-shrink-0 flex items-center justify-between">
+        <div className="bg-card px-6 py-4 flex-shrink-0 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <MessageSquare className="w-5 h-5 text-primary" />
             <h2 className="text-lg font-semibold text-foreground">{title}</h2>
@@ -138,7 +138,7 @@ const ChatInterface = forwardRef(({
       )}
 
       {alertMessage && (
-        <div className="px-4 py-2 bg-primary/5 dark:bg-primary/10 border-b border-primary/20 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="px-4 py-2 bg-muted animate-in fade-in slide-in-from-top-4 duration-300">
            <Alert variant="default" className="border-none bg-transparent py-2">
              <AlertDescription className="text-xs flex items-center justify-between gap-4">
                 <span className="text-primary font-medium">{alertMessage}</span>
@@ -150,15 +150,15 @@ const ChatInterface = forwardRef(({
         </div>
       )}
 
-      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto p-6 space-y-6 scrollbar-hide">
+      <div ref={scrollAreaRef} className="flex-1 overflow-y-auto p-6 space-y-6 bg-background">
         {messages.length === 0 && !isLoading ? (
           <div className="flex flex-col items-center justify-center h-full text-center px-4">
-            <div className="bg-primary/10 p-4 rounded-full mb-4">
+            <div className="bg-muted p-4 rounded-xl border border-border mb-4">
               <MessageSquare className="w-10 h-10 text-primary" />
             </div>
-            <h3 className="text-lg font-medium text-foreground">Start the Conversation</h3>
+            <h3 className="heading-3">Start the Conversation</h3>
             <p className="text-muted-foreground text-sm mt-1">
-              Ask questions, get summaries, or request key points about your document.
+              Ask questions or get summaries about your document.
             </p>
           </div>
         ) : (
@@ -172,13 +172,13 @@ const ChatInterface = forwardRef(({
             >
               {message.thinking && (
                 <div className="max-w-[90%] mb-1">
-                  <details className="group bg-muted/30 rounded-xl overflow-hidden border border-border/50">
-                    <summary className="cursor-pointer px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted/50 transition-colors list-none flex items-center gap-2">
-                      <div className="w-1.5 h-1.5 bg-primary/40 rounded-full animate-pulse" />
-                      Thinking...
-                      <span className="ml-auto group-open:rotate-180 transition-transform text-[10px]">▼</span>
+                  <details className="group bg-muted rounded-lg overflow-hidden border border-border">
+                    <summary className="cursor-pointer px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground hover:bg-muted/80 transition-colors list-none flex items-center gap-2">
+                      <div className="w-1.5 h-1.5 bg-muted-foreground/40 rounded-full" />
+                      Thinking Process
+                      <span className="ml-auto group-open:rotate-180 transition-transform">▼</span>
                     </summary>
-                    <div className="px-4 pb-3 pt-1 text-xs text-muted-foreground/80 leading-relaxed italic border-t border-border/20 bg-muted/10 whitespace-pre-wrap">
+                    <div className="px-3 pb-3 pt-1 text-xs text-muted-foreground/80 leading-relaxed italic border-t border-border bg-muted/30 whitespace-pre-wrap">
                       {message.thinking}
                     </div>
                   </details>
@@ -186,10 +186,10 @@ const ChatInterface = forwardRef(({
               )}
               <div
                 className={cn(
-                  "max-w-[90%] rounded-2xl px-4 py-2.5 shadow-sm",
+                  "max-w-[90%] rounded-xl px-4 py-2.5",
                   message.sender === "user"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground"
+                    ? "bg-primary text-primary-foreground font-medium"
+                    : "bg-card border border-border text-foreground shadow-none"
                 )}
               >
                 <div className="text-sm leading-relaxed whitespace-pre-wrap">{message.text}</div>
@@ -210,7 +210,7 @@ const ChatInterface = forwardRef(({
         )}
       </div>
 
-      <div className="border-t border-border p-4 bg-card/30 backdrop-blur-lg flex-shrink-0">
+      <div className="p-4 bg-background flex-shrink-0">
         <div className="relative">
           <input
             type="text"
@@ -219,11 +219,11 @@ const ChatInterface = forwardRef(({
             onKeyDown={handleKeyPress}
             placeholder={placeholder}
             disabled={isLoading}
-            className="w-full pl-4 pr-12 py-3 bg-muted rounded-full focus:outline-none focus:ring-2 focus:ring-ring/20 focus:border-primary/50 transition-all disabled:bg-muted/50 disabled:cursor-not-allowed text-foreground placeholder:text-muted-foreground/80"
+            className="w-full pl-4 pr-12 py-3 bg-muted rounded-full focus:outline-none focus:ring-1 focus:ring-primary transition-all disabled:bg-muted/50 disabled:cursor-not-allowed text-foreground placeholder:text-muted-foreground/80"
           />
           <button
             onClick={handleSendMessage}
-            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-primary-foreground rounded-full hover:shadow-lg hover:scale-105 transition-all disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-2 bg-primary text-primary-foreground rounded-full hover:scale-105 transition-all disabled:bg-muted disabled:text-muted-foreground disabled:cursor-not-allowed shadow-none"
             disabled={!inputValue.trim() || isLoading}
           >
             <Send className="w-5 h-5" />

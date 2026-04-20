@@ -28,8 +28,8 @@ export function StudyToolCard({
 }: StudyToolCardProps) {
   const iconBgClasses = {
     default: "bg-muted",
-    primary: "bg-primary/10",
-    success: "bg-success/10",
+    primary: "bg-muted border border-border",
+    success: "bg-muted border border-border",
   };
 
   const iconClasses = {

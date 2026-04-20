@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { useLocation } from 'wouter';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -60,8 +59,8 @@ Where:
 Wave-particle duality challenges our classical understanding of nature and forms the foundation for modern quantum mechanics. It demonstrates that quantum entities don't fit neatly into classical categories and require a new framework for understanding.`
 };
 
-export default function Summary() {
-  const { courseId } = useParams();
+export default function Summary({ params }: { params?: { courseId?: string } }) {
+  const courseId = params?.courseId;
   const [, navigate] = useLocation();
   const [copied, setCopied] = useState(false);
 
@@ -77,41 +76,10 @@ export default function Summary() {
   };
 
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <div className="border-b sticky top-0 z-40 bg-background">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/@me/content')}
-                  className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Library
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate(`/@me/content/${courseId}`)}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Quantum Physics
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">Summary</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
+    <div className="w-full pb-10">
 
       {/* Main Content */}
-      <div className="max-w-4xl mx-auto p-8">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <div className="flex items-start justify-between mb-4">
             <div>

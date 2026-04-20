@@ -8,14 +8,14 @@ import { cn } from '@/lib/utils';
 function useBreadcrumb(): string {
   const [location] = useLocation();
   if (location === '/') return 'Home';
-  if (location === '/library') return 'Knowledge Vault';
+  if (location === '/library') return 'My Courses';
   if (location === '/settings') return 'Settings';
-  if (location.startsWith('/teacher')) return 'Teacher Studio';
+  if (location.startsWith('/teacher')) return 'Teacher Dashboard';
   if (location.startsWith('/enroll')) return 'Enroll';
-  if (location.includes('/flashcards')) return 'Neural Cards';
+  if (location.includes('/flashcards')) return 'Flashcards';
   if (location.includes('/mindmaps')) return 'Mind Map';
-  if (location.includes('/quiz')) return 'Assessment Lab';
-  if (location.includes('/notes')) return 'Notes Generator';
+  if (location.includes('/quiz')) return 'Quizzes';
+  if (location.includes('/notes')) return 'Notes';
   if (location.includes('/summary')) return 'Summary';
   if (location.includes('/@me/content/')) return 'Course Workspace';
   return 'Padh.ai';
@@ -31,7 +31,7 @@ export function TopBar() {
   const openPalette = () => window.dispatchEvent(new CustomEvent('open-command-palette'));
 
   return (
-    <div className="h-14 shrink-0 flex items-center justify-between px-6 border-b border-border/30 bg-background/60 backdrop-blur-xl sticky top-0 z-50">
+    <div className="h-14 shrink-0 flex items-center justify-between px-6 bg-background sticky top-0 z-50">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2">
         <span className="text-muted-foreground text-xs font-semibold">{breadcrumb}</span>

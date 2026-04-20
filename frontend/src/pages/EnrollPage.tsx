@@ -23,7 +23,7 @@ export default function EnrollPage() {
     setLoading(true);
     try {
       await enrollInSession(user.id, code);
-      toast({ title: "Successfully Enrolled", description: "You have joined the batch." });
+      toast({ title: "Successfully Enrolled", description: "You have joined the course." });
       navigate("/library");
     } catch (error: any) {
       toast({ 
@@ -43,13 +43,13 @@ export default function EnrollPage() {
           <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
             <GraduationCap className="w-8 h-8 text-primary" />
           </div>
-          <CardTitle className="heading-2">Enroll in a Batch</CardTitle>
-          <CardDescription>Enter the session code provided by your teacher to join.</CardDescription>
+          <CardTitle className="heading-2">Join a Course</CardTitle>
+          <CardDescription>Enter the course code provided by your teacher to join.</CardDescription>
         </CardHeader>
         <form onSubmit={handleEnroll}>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="code" className="sr-only">Session Code</Label>
+              <Label htmlFor="code" className="sr-only">Course Code</Label>
               <Input 
                 id="code" 
                 value={code} 
@@ -63,7 +63,7 @@ export default function EnrollPage() {
           </CardContent>
           <CardFooter>
             <Button type="submit" className="w-full h-12 text-lg" disabled={loading || code.length < 4}>
-              {loading ? "Enrolling..." : "Join Batch"}
+              {loading ? "Joining..." : "Join Course"}
             </Button>
           </CardFooter>
         </form>

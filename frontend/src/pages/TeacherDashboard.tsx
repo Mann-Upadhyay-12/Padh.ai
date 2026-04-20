@@ -20,9 +20,9 @@ export default function TeacherDashboard() {
   const [newSession, setNewSession] = useState({ title: "", description: "", is_public: false });
 
   const isTeacher = user?.role === "teacher" || user?.role === "faculty";
-  const dashboardTitle = "My Sessions & Courses";
-  const createTitle = "Create New Session/Course";
-  const sessionLabel = "Heading";
+  const dashboardTitle = "Teacher Dashboard";
+  const createTitle = "Create New Course";
+  const sessionLabel = "Course Title";
 
   useEffect(() => {
     if (user?.id) {
@@ -58,58 +58,37 @@ export default function TeacherDashboard() {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">Teacher Dashboard</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-
-      <div className="p-8 max-w-7xl mx-auto space-y-8">
-      <div className="flex justify-between items-end">
-        <div>
-          <h1 className="heading-1">{dashboardTitle}</h1>
-          <p className="text-muted-foreground">
-            Manage your learning sessions, track student progress, and review AI insights.
-          </p>
-        </div>
-        <div className="flex gap-4">
-          <div className="text-right border-r pr-4">
-            <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Enrolled</div>
-            <div className="text-2xl font-bold">{sessions.reduce((acc, s) => acc + (s.student_count || 0), 0)}</div>
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-8">
+          <div>
+            <h1 className="heading-1">{dashboardTitle}</h1>
+            <p className="text-muted-foreground mt-1">
+              Manage your courses, track student progress, and review AI insights.
+            </p>
           </div>
-          <div className="text-right">
-            <div className="text-[10px] uppercase font-bold text-muted-foreground">Avg. Completion</div>
-            <div className="text-2xl font-bold text-primary">
-              {sessions.length > 0 
-                ? Math.round(sessions.reduce((acc, s: any) => acc + (s.average_progress || 0), 0) / sessions.length) 
-                : 0}%
+          <div className="flex gap-4">
+            <div className="text-right border-r pr-4 border-border/40">
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Enrolled</div>
+              <div className="text-2xl font-bold">{sessions.reduce((acc, s) => acc + (s.student_count || 0), 0)}</div>
+            </div>
+            <div className="text-right">
+              <div className="text-[10px] uppercase font-bold text-muted-foreground">Avg. Completion</div>
+              <div className="text-2xl font-bold text-primary">
+                {sessions.length > 0 
+                  ? Math.round(sessions.reduce((acc, s: any) => acc + (s.average_progress || 0), 0) / sessions.length) 
+                  : 0}%
+              </div>
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="grid md:grid-cols-3 gap-8">
-        <Card className="md:col-span-1 border-primary/20 bg-primary/5">
+        <div className="grid md:grid-cols-3 gap-8">
+        <Card className="md:col-span-1 border-border bg-card shadow-none">
           <CardHeader>
             <CardTitle>{createTitle}</CardTitle>
             <CardDescription>
-              Start a new session or course to begin learning.
+              Start a new course to begin teaching.
             </CardDescription>
           </CardHeader>
           <form onSubmit={handleCreateSession}>
@@ -120,9 +99,9 @@ export default function TeacherDashboard() {
                   id="title" 
                   value={newSession.title} 
                   onChange={(e) => setNewSession({...newSession, title: e.target.value})} 
-                  placeholder="e.g. Physics 101 - Fall 2026"
+                  placeholder="e.g. Physics 101"
                   required 
-                  className="bg-background"
+                  className="bg-background border-border"
                 />
               </div>
               <div className="space-y-2">
@@ -132,11 +111,11 @@ export default function TeacherDashboard() {
                   value={newSession.description} 
                   onChange={(e) => setNewSession({...newSession, description: e.target.value})} 
                   placeholder="Optional details..."
-                  className="bg-background"
+                  className="bg-background border-border"
                 />
               </div>
               <div className="space-y-3">
-                <Label>Visibility</Label>
+                <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Visibility</Label>
                 <RadioGroup 
                   defaultValue="private" 
                   onValueChange={(val) => setNewSession({...newSession, is_public: val === "public"})}
@@ -144,24 +123,21 @@ export default function TeacherDashboard() {
                 >
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="private" id="r1" />
-                    <Label htmlFor="r1" className="flex items-center gap-1.5 cursor-pointer">
+                    <Label htmlFor="r1" className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
                       <Lock className="w-3.5 h-3.5" /> Private
                     </Label>
                   </div>
                   <div className="flex items-center space-x-2">
                     <RadioGroupItem value="public" id="r2" />
-                    <Label htmlFor="r2" className="flex items-center gap-1.5 cursor-pointer">
+                    <Label htmlFor="r2" className="flex items-center gap-1.5 cursor-pointer text-xs font-bold">
                       <Globe className="w-3.5 h-3.5" /> Public
                     </Label>
                   </div>
                 </RadioGroup>
-                <p className="text-[11px] text-muted-foreground">
-                  Public items can be found by anyone. Private items require a code.
-                </p>
               </div>
-              <Button type="submit" className="w-full shadow-lg shadow-primary/20">
+              <Button type="submit" className="w-full">
                 <Plus className="w-4 h-4 mr-2" />
-                Create Session
+                Create Course
               </Button>
             </CardContent>
           </form>
@@ -169,17 +145,17 @@ export default function TeacherDashboard() {
 
         <div className="md:col-span-2 space-y-4">
           <div className="flex justify-between items-center">
-            <h2 className="heading-3">Your Active Sessions</h2>
+            <h2 className="heading-3">Your Active Courses</h2>
             <div className="flex gap-2">
               <Button variant="outline" size="sm" className="h-8 text-[11px]">Filter</Button>
               <Button variant="outline" size="sm" className="h-8 text-[11px]">Sort</Button>
             </div>
           </div>
           {loading ? (
-            <p>Loading sessions...</p>
+            <p>Loading courses...</p>
           ) : sessions.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed rounded-xl bg-muted/20">
-              <p className="text-muted-foreground italic">No sessions created yet. Start by creating one on the left.</p>
+              <p className="text-muted-foreground italic">No courses created yet. Start by creating one on the left.</p>
             </div>
           ) : (
             <div className="grid gap-4">

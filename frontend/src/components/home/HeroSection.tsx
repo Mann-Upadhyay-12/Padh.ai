@@ -193,17 +193,17 @@ export function HeroSection() {
       {/* Input Area */}
       <motion.div className="w-full max-w-3xl" variants={itemVariants}>
         <div
-          className={`relative rounded-xl bg-card border-2 transition-all duration-300 shadow-lg ${
+          className={`relative rounded-xl bg-card border transition-all duration-300 ${
             isDragging
-              ? "border-primary bg-primary/5 scale-[1.02]"
-              : "border-border hover:border-primary/30"
+              ? "border-primary bg-primary/5 scale-[1.01]"
+              : "border-border hover:border-primary/50"
           }`}
           onDragOver={handleDragOver}
           onDragLeave={handleDragLeave}
           onDrop={handleDrop}
         >
           {isDragging && (
-            <div className="absolute inset-0 rounded-lg bg-primary/10 flex items-center justify-center z-10 backdrop-blur-sm">
+            <div className="absolute inset-0 rounded-lg bg-primary/5 flex items-center justify-center z-10">
               <div className="text-center">
                 <ImageIcon className="h-12 w-12 mx-auto mb-2 text-primary" />
                 <p className="text-sm font-medium text-primary">Drop your files here</p>
@@ -223,7 +223,7 @@ export function HeroSection() {
           />
 
           {/* Action Bar */}
-          <div className="border-t border-border px-4 py-3 flex items-center justify-between bg-muted/30 rounded-b-xl">
+          <div className="px-4 py-3 flex items-center justify-between bg-muted/20 rounded-b-xl">
             <div className="flex items-center gap-2">
               <input
                 ref={fileInputRef}

@@ -29,7 +29,7 @@ cd /app/services/session-service && npx prisma generate --schema prisma/schema.p
 
 # AI Configuration (Ollama / Local LLM)
 export OLLAMA_BASE_URL="http://localhost:11434"
-export OLLAMA_MODEL="dolphin-llama3:latest"
+export OLLAMA_MODEL="gemma4:e2b"
 
 # Service URLs for API Gateway
 export AUTH_SERVICE_URL="http://localhost:8004"

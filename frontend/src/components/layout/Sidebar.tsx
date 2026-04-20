@@ -13,8 +13,8 @@ function NavItemComponent({ item, onClick }: { item: NavItem; onClick?: () => vo
       <span
         className={`block py-2.5 px-3 text-sm font-medium rounded-lg transition-all ${
           isActive
-            ? "bg-primary/10 text-primary border-l-2 border-primary"
-            : "text-muted-foreground hover:text-foreground hover:bg-secondary"
+            ? "bg-primary text-primary-foreground font-bold"
+            : "text-muted-foreground hover:text-foreground hover:bg-muted"
         }`}
         data-testid={`link-nav-${item.id}`}
       >

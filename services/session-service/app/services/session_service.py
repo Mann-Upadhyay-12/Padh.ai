@@ -175,26 +175,26 @@ class TeacherSessionService:
             }
         )
         
-        # Manually add counts and average progress
+        result = []
         for session in sessions:
-            session.student_count = len(session.student_enrollments) if session.student_enrollments else 0
+            session_dict = session.model_dump()
+            enrollments = session.student_enrollments or []
+            session_dict["student_count"] = len(enrollments)
             
-            # For documents
             doc_count = await db.teacher_session_documents.count(
                 where={"teacher_session_id": session.session_id}
             )
-            session.document_count = doc_count
+            session_dict["document_count"] = doc_count
             
-            # For average progress
-            if session.student_count > 0:
-                enrollment_ids = [e.enrollment_id for e in session.student_enrollments]
-                # In this schema, completion_pct is on student_enrollments
-                avg_prog = sum([e.completion_pct for e in session.student_enrollments]) / session.student_count
-                session.average_progress = avg_prog
+            if session_dict["student_count"] > 0:
+                avg_prog = sum([e.completion_pct for e in enrollments]) / session_dict["student_count"]
+                session_dict["average_progress"] = avg_prog
             else:
-                session.average_progress = 0
+                session_dict["average_progress"] = 0
+                
+            result.append(session_dict)
             
-        return sessions
+        return result
 
     @staticmethod
     async def get_session_documents(db: Prisma, session_id: UUID):

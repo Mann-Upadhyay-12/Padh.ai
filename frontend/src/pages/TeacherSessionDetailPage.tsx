@@ -105,59 +105,29 @@ export default function TeacherSessionDetailPage() {
   if (!session) return <div className="p-8">Session not found</div>;
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/teacher/dashboard')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Dashboard
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">{session.title}</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-
-      <div className="p-8 max-w-7xl mx-auto space-y-8 pb-20">
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8 space-y-8 pb-20">
         <div className="flex justify-between items-start">
           <div>
             <Button 
               variant="ghost" 
-              className="mb-4 pl-0 hover:bg-transparent" 
+              className="mb-4 pl-0 hover:bg-transparent text-muted-foreground hover:text-primary transition-colors" 
               onClick={() => navigate("/teacher/dashboard")}
             >
               <ChevronLeft className="w-4 h-4 mr-1" /> Back to Dashboard
             </Button>
             <div className="flex items-center gap-3 mb-2">
-              <h1 className="text-4xl font-bold">{session.title}</h1>
+              <h1 className="heading-1">{session.title}</h1>
               <Badge className="bg-green-500/10 text-green-500 border-green-500/20 uppercase tracking-tighter">Active</Badge>
             </div>
             <p className="text-muted-foreground">{session.description || "No description provided."}</p>
           </div>
           
-          <div className="bg-primary/10 border border-primary/20 rounded-lg p-4 flex items-center gap-3">
+          <div className="bg-card border border-border rounded-lg p-4 flex items-center gap-3">
             <Key className="w-6 h-6 text-primary" />
             <div>
-              <div className="text-[10px] uppercase font-bold text-primary/70">Session Code</div>
-              <div className="text-2xl font-mono font-bold tracking-widest">{session.session_code}</div>
+              <div className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Course Code</div>
+              <div className="text-2xl font-mono font-bold">{session.session_code}</div>
             </div>
           </div>
         </div>
@@ -166,12 +136,15 @@ export default function TeacherSessionDetailPage() {
         {telemetrics.engagement_alerts && telemetrics.engagement_alerts.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {telemetrics.engagement_alerts.map((alert: any, idx: number) => (
-              <div key={idx} className={`flex items-start gap-3 p-4 rounded-lg border ${alert.severity === 'high' ? 'bg-red-500/5 border-red-500/20' : 'bg-amber-500/5 border-amber-500/20'}`}>
-                <AlertTriangle className={`w-5 h-5 shrink-0 ${alert.severity === 'high' ? 'text-red-500' : 'text-amber-500'}`} />
+              <div key={idx} className={`flex items-start gap-3 p-4 rounded-lg border border-border bg-card`}>
+                <AlertTriangle className={`w-5 h-5 shrink-0 ${alert.severity === 'high' ? 'text-destructive' : 'text-warning'}`} />
                 <div className="flex-1">
                   <div className="font-bold text-sm flex justify-between">
                     {alert.name} 
-                    <span className={`text-[9px] uppercase font-bold px-1.5 py-0.5 rounded ${alert.severity === 'high' ? 'bg-red-500/10 text-red-500' : 'bg-amber-500/10 text-amber-500'}`}>
+                    <span className={cn(
+                      "text-[9px] uppercase font-black tracking-widest px-1.5 py-0.5 rounded border",
+                      alert.severity === 'high' ? 'border-destructive/30 text-destructive' : 'border-warning/30 text-warning'
+                    )}>
                       {alert.severity} Risk
                     </span>
                   </div>
@@ -502,8 +475,8 @@ export default function TeacherSessionDetailPage() {
                   {selectedSubmission.answer}
                 </div>
               </div>
-              <div className="bg-primary/5 p-4 rounded-lg border border-primary/20">
-                <label className="text-xs font-bold uppercase text-primary block mb-2">AI Grading Rationale</label>
+              <div className="bg-muted p-4 rounded-lg border border-border">
+                <label className="text-[10px] font-black uppercase tracking-widest text-primary block mb-2">AI Grading Rationale</label>
                 <div className="text-xs leading-relaxed mb-3">
                   {selectedSubmission.ai_feedback}
                 </div>
@@ -514,7 +487,7 @@ export default function TeacherSessionDetailPage() {
                   <div className="flex items-center gap-1.5 text-[10px] font-bold text-green-600">
                     <ThumbsUp className="w-3.5 h-3.5" /> Keyword Match
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-amber-600">
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-orange-600">
                     <ThumbsDown className="w-3.5 h-3.5" /> Depth Missing
                   </div>
                 </div>

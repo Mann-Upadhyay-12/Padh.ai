@@ -27,23 +27,23 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
           <img
             src={card.image}
             alt={card.title}
-            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             loading="lazy"
           />
-          {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          {/* Simple Overlay */}
+          <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           {/* Category Badge on Image */}
           <div className="absolute top-3 left-3">
             <Badge
               variant="secondary"
-              className="text-xs font-medium bg-background/90 backdrop-blur-sm text-foreground border-0 shadow-md"
+              className="text-xs font-medium bg-background text-foreground border-0"
             >
               {card.category}
             </Badge>
           </div>
           {/* Quick Action Button */}
           <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-            <button className="p-2 rounded-full bg-background/90 backdrop-blur-sm hover:bg-primary hover:text-primary-foreground transition-colors shadow-md">
+            <button className="p-2 rounded-full bg-background hover:bg-primary hover:text-primary-foreground transition-colors">
               <BookOpen className="h-4 w-4" />
             </button>
           </div>
@@ -79,14 +79,14 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
           </div>
           {/* Progress Bar (optional, show only if progress is defined and !isCompact) */}
           {!isCompact && card.progress && (
-            <div className="mt-4 pt-4 border-t border-border/50">
+            <div className="mt-4 pt-4 border-t">
               <div className="flex items-center justify-between text-xs mb-2">
                 <span className="text-muted-foreground">Progress</span>
                 <span className="font-medium text-primary">{progressPercent}</span>
               </div>
               <div className="w-full h-1.5 bg-secondary rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-primary transition-all duration-500 rounded-full"
+                  className="h-full bg-primary transition-all duration-500"
                   style={{ width: progressPercent }}
                 />
               </div>

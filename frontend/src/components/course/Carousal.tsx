@@ -28,13 +28,13 @@ export function CourseCard({
     <Link to={`/@me/content/${id}`}>
       <Card
         className={cn(
-          "group p-6 bg-card border-border rounded-xl transition-all duration-200",
-          "hover:shadow-md hover:scale-[1.02] cursor-pointer",
+          "group p-6 bg-card border border-border rounded-xl transition-all duration-200",
+          "hover:border-primary/40 cursor-pointer shadow-none",
           className
         )}
       >
         <div className="flex items-start gap-4">
-          <div className="p-3 rounded-lg bg-primary/10">
+          <div className="p-3 rounded-lg bg-muted border border-border">
             <BookOpen className="w-6 h-6 text-primary" />
           </div>
           <div className="flex-1 min-w-0">

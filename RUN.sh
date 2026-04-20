@@ -15,11 +15,30 @@ echo -e "${BLUE}=====================================${NC}"
 # 1. Cleanup
 echo -e "${BLUE}🧹 Cleaning up stale processes...${NC}"
 mkdir -p logs
-for port in 3000 3001 5000 8000 8004 8005 8006 8007 8008 8009 8010 8011 8012 8013; do
-    fuser -k ${port}/tcp 2>/dev/null || true
+
+# Only kill processes LISTENING on project ports
+# This is safe and won't kill browsers or other clients connected to the services.
+PORTS=(3000 3001 5000 8000 8004 8005 8006 8007 8008 8009 8010 8011 8012 8013)
+for port in "${PORTS[@]}"; do
+    pid=$(lsof -ti tcp:$port -sTCP:LISTEN 2>/dev/null)
+    if [ -n "$pid" ]; then
+        echo -e "  - Releasing port $port (PID: $pid)"
+        kill -15 "$pid" 2>/dev/null || kill -9 "$pid" 2>/dev/null
+    fi
 done
-pkill -9 -f uvicorn 2>/dev/null || true
-pkill -9 -f "api-gateway" 2>/dev/null || true
+
+# Surgical cleanup for background processes belonging to this project
+PROJECT_ROOT=$(pwd)
+# We check if the process is running from our project directory
+for pid in $(pgrep -f "uvicorn|api-gateway|nodemon|vite|celery"); do
+    if [ -d "/proc/$pid" ]; then
+        cwd=$(readlink "/proc/$pid/cwd" 2>/dev/null)
+        if [[ "$cwd" == "$PROJECT_ROOT"* ]]; then
+            echo -e "  - Stopping project process $pid..."
+            kill -15 "$pid" 2>/dev/null || kill -9 "$pid" 2>/dev/null
+        fi
+    fi
+done
 
 # 2. Infra & AI Backend (Docker)
 echo -e "${BLUE}🚀 Starting Infrastructure & AI Backend...${NC}"

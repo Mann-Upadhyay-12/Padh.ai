@@ -84,47 +84,21 @@ export default function Support() {
   const supportCategories = role === 'teacher' ? teacherCategories : studentCategories;
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/')}
-                  className="flex items-center gap-2 cursor-pointer hover:text-primary transition-colors"
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary font-medium">
-                  {role === 'teacher' ? 'Teacher Support' : 'Student Support'}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-
-      {/* Hero Section */}
-      <div className="max-w-4xl mx-auto px-8 py-12">
-        <div className="text-center mb-16">
-          <h1 className="text-4xl font-bold tracking-tight mb-4">
-            {role === 'teacher' ? 'Welcome, Educator' : 'How can we help?'}
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
+        <div className="text-center mb-16 max-w-4xl mx-auto">
+          <h1 className="heading-1 mb-4">
+            {role === 'teacher' ? 'Teacher Support' : 'Support Center'}
           </h1>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
+          <p className="text-xl text-muted-foreground">
             {role === 'teacher' 
-              ? 'Find resources to help you manage your classes and support your students better.' 
+              ? 'Find resources to help you manage your courses and support your students better.' 
               : 'Everything you need to know about Padh.ai. Master your study routine with our help.'}
           </p>
         </div>
 
         {/* Support Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
           {supportCategories.map((category, index) => (
             <Card key={index} className="hover:shadow-md transition-shadow cursor-pointer border-border/50">
               <CardHeader className="flex flex-row items-center gap-4">
@@ -141,8 +115,8 @@ export default function Support() {
         </div>
 
         {/* Contact Section */}
-        <div className="bg-card border border-border rounded-xl p-8">
-          <h2 className="text-2xl font-semibold mb-6 text-center">Still need help?</h2>
+        <div className="bg-card border border-border rounded-xl p-8 max-w-4xl mx-auto">
+          <h2 className="heading-2 mb-8 text-center">Still need help?</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="flex items-start gap-4">
               <div className="p-3 rounded-full bg-primary/10">

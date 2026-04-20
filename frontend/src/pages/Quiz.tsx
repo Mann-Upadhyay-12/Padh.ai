@@ -1,310 +1,340 @@
-import React, { useState } from "react";
-import { useLocation, useParams } from "wouter";
-import { ArrowLeft, Check, X, ChevronRight } from "lucide-react";
+import { useState, useEffect, useCallback } from "react";
+import { useLocation } from "wouter";
+import { motion, AnimatePresence } from "motion/react";
+import { api, saveArtifact, getArtifacts, deleteArtifact, type StoredArtifact } from "@/lib/api_client";
+import { getUserCourses } from "@/lib/data";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+import {
+  Sparkles, ChevronLeft, Trash2, Zap, Target,
+  Clock, Activity, RotateCcw, CheckCircle2, XCircle,
+  PlusCircle, ChevronRight, AlertCircle
+} from "lucide-react";
 
-interface Question {
-  id: string;
-  type: "mcq" | "fillblank";
-  question: string;
-  options?: string[];
-  correctAnswer: string | number;
-  explanation?: string;
-}
+interface QuizQuestion { question: string; answer: string; options?: string[] }
+const DIFFICULTIES = [
+  { value: "easy", label: "Easy" },
+  { value: "medium", label: "Medium" },
+  { value: "hard", label: "Hard" },
+] as const;
 
-import { api } from "@/lib/api_client";
+// ─── Quiz Session ─────────────────────────────────────────────────────────
+function QuizSession({ quiz, onClose }: { quiz: StoredArtifact; onClose: () => void }) {
+  const questions: QuizQuestion[] = quiz.data?.cards || quiz.data || [];
+  const [idx, setIdx] = useState(0);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [results, setResults] = useState<{ correct: boolean; time: number }[]>([]);
+  const [startTime, setStartTime] = useState(Date.now());
+  const [done, setDone] = useState(false);
 
-export default function Quiz() {
-  const [, navigate] = useLocation();
-  const params = useParams();
-  const [questions, setQuestions] = useState<Question[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const [selectedAnswer, setSelectedAnswer] = useState<number | string | null>(null);
-  const [fillAnswer, setFillAnswer] = useState("");
-  const [showResult, setShowResult] = useState(false);
-  const [answers, setAnswers] = useState<(number | string | null)[]>([]);
-  const [quizComplete, setQuizComplete] = useState(false);
+  const current = questions[idx];
+  const options = current?.options?.length
+    ? current.options
+    : [current?.answer, ...questions.filter((_, i) => i !== idx).map(q => q.answer).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
 
-  // Fetch dynamic questions from AI backend
-  React.useEffect(() => {
-    async function loadQuiz() {
-      try {
-        const searchParams = new URLSearchParams(window.location.search);
-        const topicQuery = searchParams.get("topic");
-
-        const response = await api.generateQuestions(
-          topicQuery || (params.courseId ? `Content from course ${params.courseId}` : "Quantum Physics Fundamentals"), 
-          { count: 5, difficulty_target: 0.7 }
-        );
-        // Map the backend QuestionItem to the frontend Question interface
-        const formatted = response.questions.map((q: any, index: number) => ({
-          id: String(index),
-          type: q.type === "objective" ? "mcq" : "fillblank",
-          question: q.question,
-          options: q.options || [],
-          correctAnswer: q.type === "objective" ? q.correct_index : q.explanation, // Assume explanation has the expected answer or it's handled differently
-          explanation: q.explanation
-        }));
-        setQuestions(formatted);
-      } catch (e) {
-        console.error(e);
-        // Fallback for safety if backend is down
-        setQuestions([
-          {
-             id: "1", type: "mcq", question: "Backend failed to load. Is it running?", options: ["Yes", "No"], correctAnswer: 1, explanation: "We need the AI backend for dynamic questions."
-          }
-        ]);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadQuiz();
-  }, [params.courseId]);
-
-  if (isLoading) {
-    return <div className="flex bg-background items-center justify-center min-h-screen text-muted-foreground animate-pulse">Generating Dynamic Quiz with AI...</div>;
-  }
-
-  const currentQuestion = questions[currentIndex];
-  const progress = ((currentIndex + 1) / questions.length) * 100;
-
-  const handleSubmitAnswer = () => {
-    const answer = currentQuestion.type === "fillblank" ? fillAnswer : selectedAnswer;
-    setAnswers([...answers, answer]);
-    setShowResult(true);
+  const handleSelect = (opt: string) => {
+    if (revealed) return;
+    setSelected(opt); setRevealed(true);
+    setResults(r => [...r, { correct: opt === current.answer, time: Date.now() - startTime }]);
   };
 
-  const handleNext = () => {
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex(currentIndex + 1);
-      setSelectedAnswer(null);
-      setFillAnswer("");
-      setShowResult(false);
-    } else {
-      setQuizComplete(true);
-    }
+  const advance = () => {
+    setSelected(null); setRevealed(false); setStartTime(Date.now());
+    if (idx + 1 >= questions.length) setDone(true);
+    else setIdx(i => i + 1);
   };
 
-  const normalizeAnswer = (answer: string): string => {
-    return answer.toLowerCase().trim().replace(/\s+/g, ' ');
-  };
+  const restart = () => { setIdx(0); setSelected(null); setRevealed(false); setResults([]); setStartTime(Date.now()); setDone(false); };
 
-  const checkFillBlank = (userAnswer: string, correctAnswer: string): boolean => {
-    const normalizedUser = normalizeAnswer(userAnswer);
-    const normalizedCorrect = normalizeAnswer(String(correctAnswer));
-    if (normalizedUser === normalizedCorrect) return true;
-    if (normalizedUser.includes(normalizedCorrect) || normalizedCorrect.includes(normalizedUser)) return true;
-    const userClean = normalizedUser.replace(/[^a-z0-9]/g, '');
-    const correctClean = normalizedCorrect.replace(/[^a-z0-9]/g, '');
-    return userClean === correctClean || userClean.includes(correctClean) || correctClean.includes(userClean);
-  };
-
-  const isCorrect = () => {
-    if (currentQuestion.type === "fillblank") {
-      return checkFillBlank(fillAnswer, String(currentQuestion.correctAnswer));
-    }
-    return selectedAnswer === currentQuestion.correctAnswer;
-  };
-
-  const getScore = () => {
-    return answers.filter((answer, idx) => {
-      const q = questions[idx];
-      if (q.type === "fillblank") {
-        return checkFillBlank(String(answer || ''), String(q.correctAnswer));
-      }
-      return answer === q.correctAnswer;
-    }).length;
-  };
-
-  if (quizComplete) {
-    const score = getScore();
-    const percentage = Math.round((score / questions.length) * 100);
-
+  if (done) {
+    const correct = results.filter(r => r.correct).length;
+    const pct = Math.round((correct / questions.length) * 100);
+    const avgTime = Math.round(results.reduce((a, r) => a + r.time, 0) / results.length / 1000);
     return (
-      <div className="flex-1 overflow-y-auto">
-        <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-          <h1 className="heading-1 mb-4">Quiz Complete</h1>
-          <div className="mb-8">
-            <div className="text-6xl font-medium mb-2">{percentage}%</div>
-            <p className="text-muted-foreground">
-              You got {score} out of {questions.length} correct
-            </p>
+      <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} className="max-w-xl mx-auto flex flex-col items-center gap-8 py-16">
+        <div className="w-24 h-24 rounded-full bg-muted border border-border flex items-center justify-center">
+          <Zap className="w-10 h-10 text-primary" />
+        </div>
+        <div className="text-center">
+          <h2 className="heading-2 mb-1">Assessment Complete</h2>
+          <p className="text-muted-foreground text-sm capitalize">{quiz.topic}</p>
+        </div>
+        <div className="grid grid-cols-3 gap-4 w-full">
+          <div className="text-center p-4 rounded-xl border border-border bg-card">
+            <p className="text-3xl font-black text-primary">{pct}%</p>
+            <p className="text-[10px] uppercase font-bold text-muted-foreground mt-0.5">Score</p>
           </div>
-
-          <div className="space-y-3 mb-8">
-            {questions.map((q: Question, idx: number) => {
-              const answer = answers[idx];
-              const correct = q.type === "fillblank"
-                ? checkFillBlank(String(answer || ''), String(q.correctAnswer))
-                : answer === q.correctAnswer;
-              
-              return (
-                <div
-                  key={q.id}
-                  className={`flex items-center gap-3 p-3 rounded-lg border ${
-                    correct ? "border-foreground/20 bg-muted/30" : "border-destructive/30 bg-destructive/5"
-                  }`}
-                >
-                  {correct ? (
-                    <Check className="h-4 w-4 text-foreground" />
-                  ) : (
-                    <X className="h-4 w-4 text-destructive" />
-                  )}
-                  <span className="text-sm text-left flex-1">{q.question}</span>
-                </div>
-              );
-            })}
+          <div className="text-center p-4 rounded-xl border border-border bg-card">
+            <p className="text-3xl font-black">{correct}</p>
+            <p className="text-[10px] uppercase font-bold text-muted-foreground mt-0.5">Correct</p>
           </div>
-
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" onClick={() => navigate(`/@me/content/${params.courseId}`)}>
-              Back to Course
-            </Button>
-            <Button onClick={() => {
-              setCurrentIndex(0);
-              setSelectedAnswer(null);
-              setFillAnswer("");
-              setShowResult(false);
-              setAnswers([]);
-              setQuizComplete(false);
-            }}>
-              Retry Quiz
-            </Button>
+          <div className="text-center p-4 rounded-xl border border-border bg-card">
+            <p className="text-3xl font-black">{avgTime}s</p>
+            <p className="text-[10px] uppercase font-bold text-muted-foreground mt-0.5">Avg Time</p>
           </div>
         </div>
-      </div>
+        {/* Breakdown */}
+        <div className="w-full space-y-2">
+          <p className="overline mb-3 text-center">Question Breakdown</p>
+          {questions.map((q, i) => (
+            <div key={i} className={cn("flex items-center gap-3 p-3 rounded-lg border text-sm bg-card shadow-none",
+              results[i]?.correct ? "border-success/30" : "border-destructive/30")}>
+              {results[i]?.correct
+                ? <CheckCircle2 className="w-4 h-4 text-success shrink-0" />
+                : <XCircle className="w-4 h-4 text-destructive shrink-0" />}
+              <span className="flex-1 truncate text-muted-foreground">{q.question}</span>
+              <span className="text-[10px] font-mono font-bold text-muted-foreground">{Math.round(results[i]?.time / 1000)}s</span>
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-3">
+          <Button variant="outline" className="rounded-xl" onClick={restart}><RotateCcw className="w-4 h-4 mr-2" />Retry</Button>
+          <Button className="rounded-xl btn-primary" onClick={onClose}>All Quizzes</Button>
+        </div>
+      </motion.div>
     );
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="border-b border-border">
-        <div className="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
-          <button
-            onClick={() => navigate(`/@me/content/${params.courseId}`)}
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Back to Course
-          </button>
-            <span className="text-sm text-muted-foreground">
-            Question {currentIndex + 1} of {questions.length}
-          </span>
-        </div>
-        <div className="h-1 bg-muted">
-          <div
-            className="h-full bg-foreground transition-all"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
+    <div className="flex flex-col gap-6 max-w-2xl mx-auto">
+      <div className="flex items-center justify-between">
+        <button onClick={onClose} className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1.5 transition-colors font-bold uppercase tracking-widest">
+          <ChevronLeft className="w-3.5 h-3.5" /> All Quizzes
+        </button>
+        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">{quiz.topic}</span>
+        <span className="text-xs font-black text-muted-foreground">{idx + 1} / {questions.length}</span>
       </div>
+      <Progress value={(idx / questions.length) * 100} className="h-1 rounded-full bg-muted" />
 
-      <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="mb-8">
-          <span className="small text-muted-foreground uppercase tracking-wider">
-            {currentQuestion.type === "mcq" ? "Multiple Choice" : "Fill in the Blank"}
-          </span>
-          <h2 className="heading-3 mt-2">{currentQuestion.question}</h2>
+      <AnimatePresence mode="wait">
+        <motion.div key={idx} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-4">
+          {/* Question bubble */}
+          <div className="p-6 rounded-xl border border-border bg-muted">
+            <p className="overline mb-3 text-primary">Question {idx + 1}</p>
+            <p className="text-lg font-bold leading-snug">{current.question}</p>
+          </div>
+          {/* MCQ options */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {options.map((opt, i) => {
+              const isCorrect = opt === current.answer;
+              const isSelected = opt === selected;
+              return (
+                <button key={i} onClick={() => handleSelect(opt)}
+                  className={cn(
+                    "p-4 rounded-xl border-2 text-left text-sm font-semibold transition-all",
+                    !revealed && "border-border bg-card hover:border-primary/50 hover:bg-muted",
+                    revealed && isCorrect && "border-success bg-success/10 text-success",
+                    revealed && isSelected && !isCorrect && "border-destructive bg-destructive/10 text-destructive",
+                    revealed && !isSelected && !isCorrect && "border-border bg-muted opacity-40",
+                  )}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {revealed && isCorrect && <CheckCircle2 className="w-4 h-4 text-success" />}
+                    {revealed && isSelected && !isCorrect && <XCircle className="w-4 h-4 text-destructive" />}
+                    {opt}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {revealed && (
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              className="flex items-center justify-between p-4 rounded-xl border border-border bg-muted">
+              <p className="text-sm">
+                <span className={cn("font-bold", selected === current.answer ? "text-success" : "text-destructive")}>
+                  {selected === current.answer ? "✓ Correct!" : "✗ Incorrect"}
+                </span>
+                {selected !== current.answer && (
+                  <span className="text-muted-foreground"> — Answer: <span className="font-bold text-foreground">{current.answer}</span></span>
+                )}
+              </p>
+              <Button size="sm" className="h-9 rounded-xl font-bold btn-primary" onClick={advance}>
+                {idx + 1 >= questions.length ? "Finish" : "Next"} <ChevronRight className="w-3.5 h-3.5 ml-1" />
+              </Button>
+            </motion.div>
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Gallery Card ─────────────────────────────────────────────────────────
+function QuizCard({ quiz, onStart, onDelete }: { quiz: StoredArtifact; onStart: () => void; onDelete: () => void }) {
+  const count = quiz.data?.cards?.length ?? quiz.data?.length ?? 0;
+  const date = new Date(quiz.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
+      className="group p-5 rounded-xl border border-border bg-card hover:border-primary/40 transition-all shadow-none">
+      <div className="flex items-start justify-between gap-3 mb-4">
+        <div className="w-10 h-10 rounded-lg bg-muted border border-border flex items-center justify-center shrink-0">
+          <Zap className="w-5 h-5 text-primary" />
+        </div>
+        <button onClick={(e) => { e.stopPropagation(); onDelete(); }}
+          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-md text-muted-foreground hover:text-destructive transition-all">
+          <Trash2 className="w-3.5 h-3.5" />
+        </button>
+      </div>
+      <h3 className="font-bold text-sm mb-1 capitalize group-hover:text-primary transition-colors">{quiz.topic}</h3>
+      <div className="flex items-center gap-3 text-xs text-muted-foreground mb-5">
+        <span className="flex items-center gap-1.5"><Target className="w-3 h-3" />{count} questions</span>
+        <span className="flex items-center gap-1.5"><Clock className="w-3 h-3" />{date}</span>
+      </div>
+      <Button size="sm" className="w-full h-9 rounded-lg btn-primary font-semibold text-xs shadow-none" onClick={onStart}>
+        Start Quiz
+      </Button>
+    </motion.div>
+  );
+}
+
+// ─── Main Page ────────────────────────────────────────────────────────────
+export default function Quiz({ params }: { params?: { courseId?: string } }) {
+  const courseId = params?.courseId;
+  const [, navigate] = useLocation();
+  const [topic, setTopic] = useState('');
+  const [count, setCount] = useState(5);
+  const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
+  const [generating, setGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [quizzes, setQuizzes] = useState<StoredArtifact[]>([]);
+  const [activeQuiz, setActiveQuiz] = useState<StoredArtifact | null>(null);
+  const [courseName, setCourseName] = useState('');
+
+  const load = useCallback(() => {
+    if (courseId) setQuizzes(getArtifacts(courseId, 'quiz'));
+  }, [courseId]);
+
+  useEffect(() => {
+    load();
+    if (courseId) getUserCourses().then(cs => setCourseName(cs.find(c => c.id === courseId)?.name || ''));
+  }, [courseId, load]);
+
+  const generate = async () => {
+    if (!topic.trim() || !courseId) return;
+    setGenerating(true); setError(null);
+    try {
+      const data = await api.generateQuiz(topic.trim(), count, difficulty);
+      const artifact = saveArtifact(courseId, 'quiz', topic.trim(), data);
+      setQuizzes(getArtifacts(courseId, 'quiz'));
+      setTopic(''); setActiveQuiz(artifact);
+    } catch (e: any) { setError(e.message || 'Generation failed. Is the AI backend running?'); }
+    finally { setGenerating(false); }
+  };
+
+  if (activeQuiz) return (
+    <div className="w-full pb-10">
+      <div className="max-w-3xl mx-auto px-6 py-10">
+        <QuizSession quiz={activeQuiz} onClose={() => { setActiveQuiz(null); load(); }} />
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="w-full pb-10">
+      <div className="max-w-5xl mx-auto px-8 py-10">
+
+        {/* Header */}
+        <div className="flex items-start justify-between mb-10">
+          <div>
+            {courseName && (
+              <button onClick={() => navigate(`/@me/content/${courseId}`)} className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary transition-colors mb-2 group">
+                <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" /> {courseName}
+              </button>
+            )}
+            <p className="overline mb-1">Assessment</p>
+            <h1 className="heading-1">Quizzes</h1>
+            <p className="text-muted-foreground text-sm mt-1">AI-powered quizzes with instant feedback and performance breakdown.</p>
+          </div>
+          <div className="flex items-center gap-3 p-3 rounded-xl border border-border bg-card shadow-none">
+            <Zap className="w-5 h-5 text-primary" />
+            <div>
+              <p className="text-lg font-black text-primary">{quizzes.length}</p>
+              <p className="overline leading-none">Quizzes</p>
+            </div>
+          </div>
         </div>
 
-        {currentQuestion.type === "mcq" ? (
-          <div className="space-y-3 mb-8">
-            {currentQuestion.options?.map((option, idx) => (
-              <button
-                key={idx}
-                onClick={() => !showResult && setSelectedAnswer(idx)}
-                disabled={showResult}
-                className={`w-full text-left p-4 rounded-lg border transition-colors ${
-                  showResult
-                    ? idx === currentQuestion.correctAnswer
-                      ? "border-foreground bg-muted"
-                      : idx === selectedAnswer
-                        ? "border-destructive bg-destructive/5"
-                        : "border-border"
-                    : selectedAnswer === idx
-                      ? "border-foreground"
-                      : "border-border hover:border-foreground/50"
-                }`}
-              >
-                <div className="flex items-center gap-3">
-                  <div className={`w-6 h-6 rounded-full border flex items-center justify-center text-xs ${
-                    showResult
-                      ? idx === currentQuestion.correctAnswer
-                        ? "border-foreground bg-foreground text-background"
-                        : idx === selectedAnswer
-                          ? "border-destructive bg-destructive text-destructive-foreground"
-                          : "border-border"
-                      : selectedAnswer === idx
-                        ? "border-foreground bg-foreground text-background"
-                        : "border-border"
-                  }`}>
-                    {String.fromCharCode(65 + idx)}
-                  </div>
-                  <span className="text-sm">{option}</span>
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="mb-8">
-            <input
-              type="text"
-              value={fillAnswer}
-              onChange={(e) => !showResult && setFillAnswer(e.target.value)}
-              disabled={showResult}
-              placeholder="Type your answer..."
-              className={`w-full px-4 py-3 text-sm border rounded-lg bg-background focus:outline-none focus:ring-1 focus:ring-foreground ${
-                showResult
-                  ? isCorrect()
-                    ? "border-foreground"
-                    : "border-destructive"
-                  : "border-border"
-              }`}
+        {/* Generator Panel */}
+        <div className="mb-10 p-6 rounded-xl border border-border bg-card shadow-none">
+          <h2 className="heading-3 mb-1">Create New Quiz</h2>
+          <p className="text-sm text-muted-foreground mb-5">Generate multiple-choice questions on any topic with adaptive difficulty.</p>
+          <div className="space-y-4">
+            <Input
+              placeholder="e.g. Thermodynamics, The Cold War, Python Decorators..."
+              value={topic} onChange={e => setTopic(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && generate()}
+              className="h-12 rounded-lg text-sm border-border bg-background"
             />
-          </div>
-        )}
-
-        {showResult && (
-          <div className={`mb-8 p-4 rounded-lg border ${
-            isCorrect() ? "border-foreground/20 bg-muted/30" : "border-destructive/20 bg-destructive/5"
-          }`}>
-            <div className="flex items-center gap-2 mb-2">
-              {isCorrect() ? (
-                <Check className="h-4 w-4" />
-              ) : (
-                <X className="h-4 w-4 text-destructive" />
-              )}
-              <span className="font-medium text-sm">
-                {isCorrect() ? "Correct!" : "Incorrect"}
-              </span>
+            <div className="flex flex-wrap gap-4 items-center">
+              {/* Count */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Questions:</span>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border">
+                  {[5, 8, 10, 15].map(n => (
+                    <button key={n} onClick={() => setCount(n)}
+                      className={cn("h-8 w-8 rounded-md text-xs font-bold transition-all",
+                        count === n ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                      {n}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              {/* Difficulty */}
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Difficulty:</span>
+                <div className="flex gap-1.5 p-1 rounded-lg bg-muted border border-border">
+                  {DIFFICULTIES.map(d => (
+                    <button key={d.value} onClick={() => setDifficulty(d.value)}
+                      className={cn("h-8 px-3 rounded-md text-xs font-bold transition-all",
+                        difficulty === d.value
+                          ? "bg-primary text-primary-foreground shadow-sm"
+                          : "text-muted-foreground hover:text-foreground")}>
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <Button onClick={generate} disabled={generating || !topic.trim()} className="ml-auto h-12 px-6 rounded-lg font-bold btn-primary shrink-0">
+                {generating
+                  ? <span className="flex items-center gap-2"><div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />Generating...</span>
+                  : <span className="flex items-center gap-2"><Sparkles className="w-4 h-4" />Generate Quiz</span>}
+              </Button>
             </div>
-            {currentQuestion.explanation && (
-              <p className="text-sm text-muted-foreground">{currentQuestion.explanation}</p>
+            {error && (
+              <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
+                <p className="text-sm text-destructive font-semibold">{error}</p>
+              </div>
             )}
           </div>
-        )}
+        </div>
 
-        <div className="flex justify-end">
-          {!showResult ? (
-            <Button
-              onClick={handleSubmitAnswer}
-              disabled={currentQuestion.type === "mcq" ? selectedAnswer === null : !fillAnswer.trim()}
-            >
-              Check Answer
-            </Button>
+        {/* Gallery */}
+        <div>
+          <div className="flex items-center justify-between mb-5">
+            <h2 className="heading-3">Saved Quizzes</h2>
+            <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{quizzes.length} total</span>
+          </div>
+          {quizzes.length === 0 ? (
+            <div className="py-20 border border-dashed border-border rounded-xl text-center">
+              <Zap className="w-10 h-10 text-muted-foreground/20 mx-auto mb-4" />
+              <h3 className="text-lg font-bold mb-1">No quizzes yet</h3>
+              <p className="text-sm text-muted-foreground">Create your first assessment above.</p>
+            </div>
           ) : (
-            <Button onClick={handleNext}>
-              {currentIndex < questions.length - 1 ? (
-                <>
-                  Next Question
-                  <ChevronRight className="h-4 w-4 ml-1" />
-                </>
-              ) : (
-                "See Results"
-              )}
-            </Button>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {quizzes.map(quiz => (
+                <QuizCard key={quiz.id} quiz={quiz} onStart={() => setActiveQuiz(quiz)} onDelete={() => { deleteArtifact(quiz.id); load(); }} />
+              ))}
+              <button onClick={() => document.querySelector<HTMLInputElement>('input')?.focus()}
+                className="flex flex-col items-center justify-center gap-3 p-5 rounded-xl border border-dashed border-border hover:border-primary/40 text-muted-foreground hover:text-primary transition-all h-full min-h-[160px]">
+                <PlusCircle className="w-8 h-8" />
+                <span className="text-xs font-bold uppercase tracking-widest">New Quiz</span>
+              </button>
+            </div>
           )}
         </div>
       </div>

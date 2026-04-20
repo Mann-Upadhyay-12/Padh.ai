@@ -5,7 +5,59 @@
 @tailwind utilities;
 
 @layer base {
-  :root, .dark {
+  :root {
+    /* Light Mode */
+    /* Background: Neutral warm white */
+    --background: 0 0% 98%;
+    /* Text: Soft dark grey */
+    --foreground: 220 15% 15%;
+    
+    /* Subtle grey cards */
+    --card: 0 0% 100%;
+    --card-foreground: 220 15% 15%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 15% 15%;
+    
+    /* Accent (Crimson): #D3273F - Slightly deeper for light mode readability */
+    --primary: 352 69% 45%;
+    --primary-foreground: 0 0% 100%;
+    
+    /* Secondary: Soft grey */
+    --secondary: 220 15% 94%;
+    --secondary-foreground: 220 15% 20%;
+    
+    /* Muted: Lighter grey */
+    --muted: 220 15% 92%;
+    --muted-foreground: 220 10% 45%;
+    
+    /* Accent for hover */
+    --accent: 220 15% 90%;
+    --accent-foreground: 220 15% 15%;
+    
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    
+    --border: 220 15% 85%;
+    --input: 220 15% 85%;
+    --ring: 352 69% 45%;
+    --radius: 0.5rem;
+
+    /* Sparing colors for specific attention */
+    --success: 142 70% 35%;
+    --success-foreground: 0 0% 98%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 15%;
+    --info: 199 89% 48%;
+    --info-foreground: 0 0% 98%;
+
+    --chart-1: 352 69% 45%;
+    --chart-2: 142 70% 35%;
+    --chart-3: 199 89% 48%;
+    --chart-4: 38 92% 50%;
+    --chart-5: 270 10% 40%;
+  }
+
+  .dark {
     /* Background: #1D1A20 */
     --background: 270 10% 11%;
     /* Text: #E6E7E9 */
@@ -29,28 +81,29 @@
     --muted: 270 10% 16%;
     --muted-foreground: 220 5% 65%;
     
-    /* Accent used for hovers in shadcn usually, so keep it subtle to avoid being "too colorful" */
+    /* Accent used for hovers */
     --accent: 270 10% 20%;
     --accent-foreground: 220 7% 91%;
     
-    /* Destructive maps well to the Crimson accent */
     --destructive: 352 69% 49%;
     --destructive-foreground: 0 0% 98%;
     
     --border: 270 10% 20%;
     --input: 270 10% 20%;
     --ring: 352 69% 49%;
-    --radius: 0.3rem;
-    
-    /* Add the extra user custom colors for utility usage if needed */
-    --light-yellow: 48 89% 88%;
-    --dark-yellow: 40 74% 49%;
-    --blue-intense: 220 100% 50%;
+
+    /* Sparing colors for specific attention */
+    --success: 142 70% 45%;
+    --success-foreground: 0 0% 98%;
+    --warning: 40 74% 49%;
+    --warning-foreground: 0 0% 15%;
+    --info: 210 100% 60%;
+    --info-foreground: 0 0% 98%;
 
     --chart-1: 352 69% 49%;
-    --chart-2: 40 74% 49%;
-    --chart-3: 220 100% 50%;
-    --chart-4: 48 89% 88%;
+    --chart-2: 142 70% 45%;
+    --chart-3: 210 100% 60%;
+    --chart-4: 40 74% 49%;
     --chart-5: 220 7% 91%;
   }
 }
@@ -102,23 +155,20 @@
 
 @layer components {
   .glass {
-    @apply backdrop-blur-md bg-background/90 border-b border-border/50;
+    @apply bg-background border-b border-border;
   }
 
   .skeleton {
-    @apply animate-pulse bg-muted rounded-sm;
+    @apply bg-muted rounded-sm;
   }
 
   .shimmer {
-    @apply relative overflow-hidden bg-muted/30;
-    background: linear-gradient(90deg, transparent, hsl(var(--muted)), transparent);
-    background-size: 200% 100%;
-    animation: shimmer 2s infinite;
+    @apply bg-muted/30;
   }
 
   .kbd {
     @apply inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-medium 
-           bg-muted text-muted-foreground rounded-sm border border-border/50;
+           bg-muted text-muted-foreground rounded-sm border border-border;
   }
 
   .prose-app {
@@ -131,7 +181,7 @@
 
   /* Flattened layout components */
   .card-hover {
-    @apply transition-colors duration-200 hover:border-primary/50 hover:bg-muted/30;
+    @apply transition-colors duration-200 hover:border-primary/50;
   }
 
   .link-hover {
@@ -141,11 +191,11 @@
   .btn-primary {
     /* Using intense primary color */
     @apply bg-primary text-primary-foreground hover:bg-primary/90 
-           transition-colors shadow-none;
+           transition-colors;
   }
 
   .btn-ghost {
-    @apply hover:bg-accent hover:text-accent-foreground transition-colors shadow-none;
+    @apply hover:bg-accent hover:text-accent-foreground transition-colors;
   }
 }
 

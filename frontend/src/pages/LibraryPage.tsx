@@ -10,7 +10,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbS
 
 export default function LibraryPage() {
   const [, navigate] = useLocation();
-  const [viewMode, setViewMode] = useState<"grid" | "list">("list");
+  const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -23,11 +23,17 @@ export default function LibraryPage() {
   }, []);
 
   // Convert courses to ContentCard format for grid/list view
-  const documentsAsCards: ContentCardType[] = courses.map((course) => ({
+  const documentsAsCards: ContentCardType[] = courses.map((course, idx) => ({
     id: course.id,
     title: course.name,
     description: course.description || "Course",
-    image: "/placeholder.svg",
+    image: `https://images.unsplash.com/photo-${[
+      "1501504905252-473c47e087f8",
+      "1532012197267-da84d127e765",
+      "1456513080510-7bf3a84b82f8",
+      "1513542789411-b6a5d4f31634",
+      "1516321318423-f06f85e504b3"
+    ][idx % 5]}?w=800&auto=format&fit=crop`,
     category: "Course",
     progress: course.progress,
     href: `/@me/content/${course.name}/overview`, // Using course name as slug for now
@@ -38,31 +44,11 @@ export default function LibraryPage() {
   );
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => navigate('/')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">Library</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
-      <div className="max-w-7xl mx-auto px-8 py-8">
+    <div className="w-full pb-10">
+      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="heading-1">Library</h1>
+            <h1 className="heading-1">My Courses</h1>
             <p className="small text-muted-foreground">{courses.length} items</p>
           </div>
           {courses.length > 0 && (

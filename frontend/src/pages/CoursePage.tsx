@@ -64,41 +64,11 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
   }
 
   return (
-    <div className="flex-1 overflow-y-auto">
-      {/* Breadcrumb Header */}
-      <div className="border-b sticky top-0 z-40 bg-background/95 backdrop-blur-sm">
-        <div className="max-w-7xl mx-auto px-8 py-4">
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => setLocation('/')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Home
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink 
-                  onClick={() => setLocation('/library')}
-                  className="cursor-pointer hover:text-primary transition-colors"
-                >
-                  Library
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink className="text-primary">{course.name}</BreadcrumbLink>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </div>
+    <div className="w-full pb-10">
 
       {/* Main Content */}
       <motion.div 
-        className="max-w-7xl mx-auto p-8"
+        className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8"
         initial="hidden"
         animate="visible"
         variants={containerVariants}
@@ -107,15 +77,15 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
           <motion.div className="mb-12" variants={itemVariants}>
             <div className="flex justify-between items-start mb-4">
               <div>
-                <h1 className="text-4xl font-bold mb-3">{course.name}</h1>
+                <h1 className="heading-1 mb-3">{course.name}</h1>
                 <p className="text-muted-foreground">{course.description || "No description available."}</p>
               </div>
               {course.session_code && (
-                <div className="bg-primary/10 border border-primary/20 rounded-lg p-3 flex items-center gap-3">
+                <div className="bg-card border border-border rounded-lg p-3 flex items-center gap-3">
                   <Key className="w-5 h-5 text-primary" />
                   <div>
-                    <div className="text-[10px] uppercase font-bold text-primary/70">Course Code</div>
-                    <div className="text-lg font-mono font-bold tracking-wider">{course.session_code}</div>
+                    <div className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Course Code</div>
+                    <div className="text-xl font-mono font-bold">{course.session_code}</div>
                   </div>
                 </div>
               )}
@@ -140,34 +110,35 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
               {/* Learning Path */}
               <div className="mb-12">
                 <h2 className="text-2xl font-semibold mb-6">Learning Path</h2>
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {(course.topics || []).map((topic) => (
                     <motion.div
                       key={topic.id}
                       variants={itemVariants}
-                      whileHover={{ scale: 1.01, x: 5 }}
-                      className="flex items-center gap-4 p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer"
+                      className="flex items-center gap-4 p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors cursor-pointer shadow-none"
                       onClick={() => setLocation(`/@me/content/${courseId}/${topic.name}`)}
                     >
                       {topic.progress === 'completed' ? (
-                        <CheckCircle2 className="w-5 h-5 text-primary flex-shrink-0" />
+                        <CheckCircle2 className="w-5 h-5 text-success flex-shrink-0" />
                       ) : (
                         <Circle className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                       )}
-                      <span className={topic.progress === 'completed' ? 'text-foreground' : 'text-muted-foreground'}>
+                      <span className={cn("text-sm font-medium", topic.progress === 'completed' ? 'text-foreground' : 'text-muted-foreground')}>
                         {topic.name}
                       </span>
                     </motion.div>
                   ))}
                   {course.topics?.length === 0 && (
-                    <p className="text-muted-foreground italic">No topics found for this course.</p>
+                    <div className="py-12 text-center bg-muted/30 rounded-xl border border-dashed border-border">
+                       <p className="text-sm text-muted-foreground italic">No topics found for this course.</p>
+                    </div>
                   )}
                 </div>
               </div>
 
-              {/* Study Artifacts */}
+              {/* Study Materials */}
               <div className="mb-12">
-                <h2 className="text-2xl font-semibold mb-6">Study Materials</h2>
+                <h2 className="text-2xl font-semibold mb-6">Course Materials</h2>
                 <div className="grid grid-cols-2 gap-4">
                   {artifacts.map((artifact) => (
                     <motion.div
