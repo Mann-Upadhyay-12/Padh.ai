@@ -11,18 +11,6 @@ const authenticateToken = (req, res, next) => {
     return res.status(401).json({ message: 'Access token required' });
   }
 
-  // Bypass for mock test token
-  if (token === 'mock-token') {
-    const mockUser = {
-      userId: "00000000-0000-0000-0000-000000000000",
-      role: "student"
-    };
-    req.user = mockUser;
-    req.headers['x-user-id'] = mockUser.userId;
-    req.headers['x-user-role'] = mockUser.role;
-    return next();
-  }
-
   jwt.verify(token, SECRET_KEY, { algorithms: [ALGORITHM] }, (err, decoded) => {
     if (err) {
       return res.status(401).json({ message: 'Invalid or expired token' });
@@ -32,13 +20,13 @@ const authenticateToken = (req, res, next) => {
       return res.status(401).json({ message: 'Invalid token type' });
     }
 
-    // Inject user info into request for downstream services
+    
     req.user = {
       userId: decoded.sub,
       role: decoded.role
     };
 
-    // Also add to headers for proxying
+    
     req.headers['x-user-id'] = decoded.sub;
     req.headers['x-user-role'] = decoded.role;
 

@@ -5,15 +5,15 @@ from typing import Dict, List
 logger = logging.getLogger(__name__)
 
 class PPTParser:
-    """Parse PowerPoint documents and extract text per slide"""
+                                                               
     
     @staticmethod
     def parse(file_path: str) -> Dict:
-        """Extract text from PPTX slide by slide"""
+                                                   
         try:
             prs = Presentation(file_path)
             
-            # Extract metadata
+                              
             core_properties = prs.core_properties
             metadata = {
                 'title': core_properties.title,
@@ -28,12 +28,12 @@ class PPTParser:
             
             for i, slide in enumerate(prs.slides, 1):
                 slide_text = []
-                # Try to get slide title
+                                        
                 title = ""
                 if slide.shapes.title:
                     title = slide.shapes.title.text.strip()
                 
-                # Extract text from all shapes
+                                              
                 for shape in slide.shapes:
                     if hasattr(shape, "text") and shape.text.strip():
                         slide_text.append(shape.text.strip())
@@ -45,7 +45,7 @@ class PPTParser:
                     'text': content,
                     'title': title or f"Slide {i}",
                     'page': i,
-                    'size': 12, # Dummy size for slides
+                    'size': 12,                        
                     'is_bold': False,
                     'top': 0.0
                 })

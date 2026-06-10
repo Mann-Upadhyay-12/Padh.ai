@@ -140,11 +140,11 @@ export function HeroSection() {
 
     setIsSubmitting(true);
     try {
-      // Send initial message to chat service
-      // We don't strictly NEED to wait for it here if we want a fast redirect,
-      // but let's at least ensure we pass it to the next page correctly.
       
-      // OPTIONAL: Warm up the backend
+      
+      
+      
+      
       authorizedFetch('/api/pdfs/chat', {
         method: 'POST',
         body: JSON.stringify({
@@ -154,7 +154,7 @@ export function HeroSection() {
         })
       }).catch(e => console.error("Warming up chat failed", e));
 
-      // Navigate to focus mode with the query in URL
+      
       navigate(`/mode/focus?q=${encodeURIComponent(inputValue)}`);
     } catch (error) {
       console.error('Submit error:', error);
@@ -182,7 +182,7 @@ export function HeroSection() {
       animate="visible"
       variants={containerVariants}
     >
-      {/* Hero Text */}
+      {}
       <motion.div className="text-center mb-16 max-w-3xl" variants={itemVariants}>
         <h1 className="heading-1 text-balance">
           Your personalized{" "}
@@ -190,7 +190,7 @@ export function HeroSection() {
         </h1>
       </motion.div>
 
-      {/* Input Area */}
+      {}
       <motion.div className="w-full max-w-3xl" variants={itemVariants}>
         <div
           className={`relative rounded-xl bg-card border transition-all duration-300 ${
@@ -222,7 +222,7 @@ export function HeroSection() {
             data-testid="input-chat"
           />
 
-          {/* Action Bar */}
+          {}
           <div className="px-4 py-3 flex items-center justify-between bg-muted/20 rounded-b-xl">
             <div className="flex items-center gap-2">
               <input
@@ -278,7 +278,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Quick Prompts */}
+        {}
         <motion.div className="mt-10" variants={itemVariants}>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <span className="text-sm text-muted-foreground mr-2 hidden sm:inline">

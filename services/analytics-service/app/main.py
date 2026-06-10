@@ -14,11 +14,11 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+             
     logger.info("Starting Analytics Service...")
     analytics_worker.start()
     yield
-    # Shutdown
+              
     logger.info("Shutting down Analytics Service...")
     analytics_worker.stop()
 
@@ -29,7 +29,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Include API routes
+                    
 app.include_router(routes.router, prefix="/api/v1/analytics", tags=["analytics"])
 
 @app.get("/health")

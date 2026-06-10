@@ -85,7 +85,7 @@ export default function Notes({ params }: { params?: { courseId?: string } }) {
   return (
     <div className="w-full pb-10">
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
-        {/* Header */}
+        {}
         <div className="flex items-start justify-between mb-10">
           <div>
             {courseName && (
@@ -106,7 +106,7 @@ export default function Notes({ params }: { params?: { courseId?: string } }) {
           </div>
         </div>
 
-        {/* Generator Panel */}
+        {}
         <div className="mb-10 p-6 rounded-xl border border-border bg-card shadow-none">
           <h2 className="heading-3 mb-1">Generate New Notes</h2>
           <p className="text-sm text-muted-foreground mb-5">Provide a topic and our AI will draft comprehensive study material.</p>
@@ -123,7 +123,7 @@ export default function Notes({ params }: { params?: { courseId?: string } }) {
           </div>
         </div>
 
-        {/* Gallery */}
+        {}
         <div>
           <div className="flex items-center justify-between mb-5">
             <h2 className="heading-3">My Notes</h2>

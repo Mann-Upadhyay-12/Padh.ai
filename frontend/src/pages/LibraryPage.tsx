@@ -22,7 +22,7 @@ export default function LibraryPage() {
     });
   }, []);
 
-  // Convert courses to ContentCard format for grid/list view
+  
   const documentsAsCards: ContentCardType[] = courses.map((course, idx) => ({
     id: course.id,
     title: course.name,
@@ -36,7 +36,7 @@ export default function LibraryPage() {
     ][idx % 5]}?w=800&auto=format&fit=crop`,
     category: "Course",
     progress: course.progress,
-    href: `/@me/content/${course.name}/overview`, // Using course name as slug for now
+    href: `/@me/content/${course.name}/overview`, 
   }));
 
   const filteredCards = documentsAsCards.filter((card) =>

@@ -6,7 +6,7 @@ from app.core.event_publisher import event_publisher
 
 app = FastAPI()
 
-# Add CORS middleware
+                     
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],

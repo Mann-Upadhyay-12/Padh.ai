@@ -5,7 +5,7 @@ from prisma import Prisma
 
 settings = get_settings()
 
-# Prisma client for main database
+                                 
 db = Prisma()
 
 async def get_db():
@@ -13,7 +13,7 @@ async def get_db():
         await db.connect()
     return db
 
-# Async engine for events database
+                                  
 events_url = settings.EVENTS_DATABASE_URL
 if events_url.startswith("postgresql://"):
     events_url = events_url.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -34,7 +34,7 @@ EventsSessionLocal = async_sessionmaker(
 
 Base = declarative_base()
 
-# Dependency for Events DB
+                          
 async def get_events_db():
     async with EventsSessionLocal() as session:
         try:

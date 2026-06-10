@@ -4,7 +4,7 @@ const router = express.Router();
 
 const AUTH_SERVICE_URL = process.env.AUTH_SERVICE_URL;
 
-// Helper to get headers for forwarding
+
 const getForwardHeaders = (req) => ({
   'Authorization': req.headers['authorization'],
   'x-user-id': req.headers['x-user-id'],

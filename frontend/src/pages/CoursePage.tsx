@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { useState, useEffect } from 'react';
 import { CheckCircle2, Circle, Edit3, FlipHorizontal, Network, ClipboardList, Users, Key } from 'lucide-react';
 import { useLocation } from 'wouter';
-import { getUserCourses, getSessionParticipants, type Course, type Participant } from '@/lib/data';
+import { getUserCourses, getCohortParticipants, type Course, type Participant } from '@/lib/data';
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbSeparator } from '@/components/ui/breadcrumb';
 
 const artifacts = [
@@ -66,14 +66,14 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
   return (
     <div className="w-full pb-10">
 
-      {/* Main Content */}
+      {}
       <motion.div 
         className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8"
         initial="hidden"
         animate="visible"
         variants={containerVariants}
       >
-          {/* Header */}
+          {}
           <motion.div className="mb-12" variants={itemVariants}>
             <div className="flex justify-between items-start mb-4">
               <div>
@@ -91,7 +91,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
               )}
             </div>
             
-            {/* Progress Bar */}
+            {}
             <div className="flex items-center gap-4">
               <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
                 <motion.div 
@@ -107,7 +107,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <div className="lg:col-span-2">
-              {/* Learning Path */}
+              {}
               <div className="mb-12">
                 <h2 className="text-2xl font-semibold mb-6">Learning Path</h2>
                 <div className="space-y-4">
@@ -136,7 +136,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
                 </div>
               </div>
 
-              {/* Study Materials */}
+              {}
               <div className="mb-12">
                 <h2 className="text-2xl font-semibold mb-6">Course Materials</h2>
                 <div className="grid grid-cols-2 gap-4">
@@ -157,7 +157,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
               </div>
             </div>
 
-            {/* Sidebar with Participants */}
+            {}
             <motion.div className="space-y-8" variants={itemVariants}>
               <div className="bg-card border border-border rounded-xl p-6">
                 <div className="flex items-center gap-2 mb-6">
@@ -195,7 +195,7 @@ export default function MinimalCoursePage({ params }: { params: { courseId: stri
                 </div>
               </div>
 
-              {/* Course Info Card */}
+              {}
               <div className="bg-card border border-border rounded-xl p-6">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground mb-4">Course Info</h3>
                 <div className="space-y-3">

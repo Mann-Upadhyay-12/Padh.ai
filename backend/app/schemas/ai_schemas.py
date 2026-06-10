@@ -1,16 +1,18 @@
 from pydantic import BaseModel, Field, field_validator
 from typing import Optional, List, Dict, Any, Union
 
-# 1. Note Generation
+                    
 class NoteGenerationRequest(BaseModel):
-    raw_content: str
+    raw_content: Optional[str] = None
+    document_id: Optional[str] = None
+    section_id: Optional[str] = None
     preferences: Dict[str, str] = Field(default_factory=lambda: {"detail_level": "m", "tone": "f", "flags": "ic"})
     custom_prompt: Optional[str] = None
 
 class NoteGenerationResponse(BaseModel):
     markdown_content: str = Field(..., description="The generated Markdown notes")
 
-# 2. Dynamic Question Generation
+                                
 class QuestionConfig(BaseModel):
     count: int = 5
     difficulty_target: float = 0.7
@@ -41,7 +43,7 @@ class QuestionsResponse(BaseModel):
     questions: List[QuestionItem]
 
 
-# 3. Subjective Answer Grading
+                              
 class EvaluateAnswerRequest(BaseModel):
     question: str
     marking_scheme: str
@@ -53,11 +55,11 @@ class EvaluatorFeedback(BaseModel):
     feedback: str
     missing_points: List[str]
 
-# 4. Context-Aware Tutor Chat
+                             
 class ChatContext(BaseModel):
     document_segments: List[str] = Field(default_factory=list)
     chat_history: List[Dict[str, str]] = Field(default_factory=list)
-    # Support frontend-specific fields
+                                      
     document_id: Optional[str] = None
     session_id: Optional[str] = None
     active_section_id: Optional[str] = None
@@ -75,7 +77,7 @@ class TutorChatResponse(BaseModel):
     citations: List[Citation] = Field(default_factory=list)
     suggested_follow_ups: List[str] = Field(default_factory=list)
 
-# 5. Universal Library Search
+                             
 class TopSegment(BaseModel):
     doc_name: str
     text: str
@@ -88,7 +90,7 @@ class LibrarySearchResponse(BaseModel):
     unified_answer: str
     source_map: List[str]
 
-# 6. Video Lecture Chaptering
+                             
 class Chapter(BaseModel):
     timestamp: str
     title: str
@@ -100,17 +102,19 @@ class VideoChapterRequest(BaseModel):
 class VideoChapterResponse(BaseModel):
     chapters: List[Chapter]
 
-# 7. Anti-Scroller "Attention Checks"
+                                     
 class AttentionCheckRequest(BaseModel):
     skipped_content: str
     student_level: float = 0.5
     last_topic: Optional[str] = None
+    document_id: Optional[str] = None
+    section_id: Optional[str] = None
 
 class AttentionCheckResponse(BaseModel):
     check_question: str
     expected_answer: str
 
-# 8. The "What Next?" Engine
+                            
 class WhatNextRequest(BaseModel):
     course_mastery: Dict[str, float]
     available_topics: List[str]
@@ -119,7 +123,7 @@ class WhatNextResponse(BaseModel):
     recommendation: str
     reason: str
 
-# 9. Semantic Flashcard Checker
+                               
 class FlashcardCheckRequest(BaseModel):
     student_typed_answer: str
     actual_answer: str
@@ -129,7 +133,7 @@ class FlashcardCheckResponse(BaseModel):
     accuracy_score: float
     feedback: str
 
-# 10. Document Indexing
+                       
 class SectionStructure(BaseModel):
     section_title: str
     content_snippet: str
@@ -151,7 +155,7 @@ class DocIndexResponse(BaseModel):
     mapped_concepts: List[MappedConcept]
     suggested_tags: List[str]
 
-# 11. Flashcard Generation
+                          
 class FlashcardsGenRequest(BaseModel):
     topic: str
     count: int = 5
@@ -164,7 +168,7 @@ class FlashcardGenItem(BaseModel):
 class FlashcardsGenResponse(BaseModel):
     cards: List[FlashcardGenItem]
 
-# 12. Mind Map Generation
+                         
 class MindMapGenRequest(BaseModel):
     topic: str
     source_context: Optional[str] = None

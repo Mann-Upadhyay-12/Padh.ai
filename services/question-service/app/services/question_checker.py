@@ -9,19 +9,19 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 class QuestionChecker:
-    """Checks if questions exist for a section"""
+                                                 
     
     @staticmethod
     async def check_questions_for_section(
         db: Prisma,
         section_id: UUID
     ) -> Dict:
-        """
-        Check if questions exist for a section
-        Returns dict with has_questions, count, needs_generation
-        """
+\
+\
+\
+           
         
-        # First, check if there's a knowledge unit for this section
+                                                                   
         sku = await db.session_knowledge_units.find_first(
             where={
                 "source_type": 'document_section',
@@ -38,7 +38,7 @@ class QuestionChecker:
                 'sku_exists': False
             }
         
-        # Count questions linked to this knowledge unit
+                                                       
         question_count = await db.questions.count(
             where={
                 "session_knowledge_unit_id": sku.sku_id
@@ -67,9 +67,9 @@ class QuestionChecker:
         section_id: UUID,
         limit: int = None
     ) -> list:
-        """Get questions for a section"""
+                                         
         
-        # Get knowledge unit
+                            
         sku = await db.session_knowledge_units.find_first(
             where={
                 "source_type": 'document_section',
@@ -80,7 +80,7 @@ class QuestionChecker:
         if not sku:
             return []
         
-        # Get questions
+                       
         return await db.questions.find_many(
             where={
                 "session_knowledge_unit_id": sku.sku_id
@@ -96,9 +96,9 @@ class QuestionChecker:
         section_id: UUID,
         content_text: str
     ) -> str:
-        """Create a knowledge unit for a section if it doesn't exist"""
+                                                                       
         
-        # Check if exists
+                         
         existing = await db.session_knowledge_units.find_first(
             where={
                 "source_type": 'document_section',
@@ -109,7 +109,7 @@ class QuestionChecker:
         if existing:
             return existing.sku_id
         
-        # Create new
+                    
         sku = await db.session_knowledge_units.create(
             data={
                 "session_id": str(session_id),

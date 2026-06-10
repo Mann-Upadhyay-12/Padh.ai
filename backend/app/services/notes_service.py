@@ -1,12 +1,12 @@
 import json
 import re
-from app.core.llm_utils import invoke_llm_json, _extract_json
+from app.core.llm_utils import invoke_llm_json, ainvoke_llm_json, _extract_json
 from app.core.llm_factory import get_llm
 from app.schemas.ai_schemas import NoteGenerationRequest, NoteGenerationResponse
 from langchain_core.messages import SystemMessage, HumanMessage
 
 class NotesService:
-    def generate_notes(self, request: NoteGenerationRequest) -> NoteGenerationResponse:
+    async def generate_notes(self, request: NoteGenerationRequest) -> NoteGenerationResponse:
         prefs = request.preferences
 
         detail_map = {"m": "minimal, concise summaries only", "a": "average, balanced detail", "b": "maximal, highly comprehensive detail"}
@@ -55,16 +55,21 @@ Return ONLY the JSON."""
              return NoteGenerationResponse(markdown_content="# No Content\nPlease provide either a source document or a focus topic to generate notes.")
 
         try:
-            return invoke_llm_json(messages, NoteGenerationResponse, temperature=0.3)
+            return await ainvoke_llm_json(messages, NoteGenerationResponse, temperature=0.3)
         except Exception as e:
             print(f"NotesService error: {e}")
-            # Last resort fallback: try a direct invoke and manual extract
+                                                                          
             try:
                 llm = get_llm(temperature=0.3)
-                result = llm.invoke(messages)
+                if hasattr(llm, 'ainvoke'):
+                    result = await llm.ainvoke(messages)
+                else:
+                    import asyncio
+                    result = await asyncio.to_thread(llm.invoke, messages)
+                
                 content = getattr(result, "content", str(result)) or ""
                 
-                # Try to extract JSON if the LLM outputted it despite being a fallback
+                                                                                      
                 try:
                     data = _extract_json(content)
                     if isinstance(data, dict) and "markdown_content" in data:

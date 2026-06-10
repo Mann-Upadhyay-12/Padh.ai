@@ -71,14 +71,14 @@ export default function Summary({ params }: { params?: { courseId?: string } }) 
   };
 
   const handleExportPDF = () => {
-    // TODO: Implement PDF export
+    
     console.log('Exporting to PDF...');
   };
 
   return (
     <div className="w-full pb-10">
 
-      {/* Main Content */}
+      {}
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <div className="flex items-start justify-between mb-4">

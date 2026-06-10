@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { enrollInSession } from "@/lib/data";
+import { enrollInCohort } from "@/lib/data";
 import { useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ export default function EnrollPage() {
     
     setLoading(true);
     try {
-      await enrollInSession(user.id, code);
+      await enrollInCohort(user.id, code);
       toast({ title: "Successfully Enrolled", description: "You have joined the course." });
       navigate("/library");
     } catch (error: any) {

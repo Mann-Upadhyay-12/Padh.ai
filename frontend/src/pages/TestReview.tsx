@@ -56,14 +56,14 @@ export default function MinimalTestReviews() {
 
   const currentTest = mockTests.find(t => t.id === selectedTest);
 
-  // Test List View
+  
   if (!selectedTest) {
     return (
       <div className="w-full pb-10">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
           <h1 className="heading-1 mb-8">Test Reviews</h1>
 
-          {/* Test List */}
+          {}
           <div className="space-y-4">
             {mockTests.map((test) => (
               <div
@@ -98,7 +98,7 @@ export default function MinimalTestReviews() {
     );
   }
 
-  // Test Detail View
+  
   return (
     <div className="w-full pb-10">
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
@@ -112,7 +112,7 @@ export default function MinimalTestReviews() {
 
         <h1 className="heading-1 mb-8">{currentTest?.name}</h1>
 
-        {/* Score */}
+        {}
         <div className="text-center mb-12 p-8 bg-muted border border-border rounded-xl max-w-2xl mx-auto shadow-none">
           <div className="text-6xl font-black mb-2 text-success">{currentTest?.score}%</div>
           <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
@@ -120,7 +120,7 @@ export default function MinimalTestReviews() {
           </p>
         </div>
 
-        {/* Questions */}
+        {}
         <div className="space-y-4 max-w-4xl mx-auto">
           {mockQuestions.map((q) => (
             <div key={q.id} className="p-6 bg-card border border-border rounded-lg shadow-none">

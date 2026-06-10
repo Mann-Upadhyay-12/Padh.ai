@@ -19,15 +19,15 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+             
     logger.info("🚀 Starting Document Processing Service...")
     await db.connect()
     
-    # Create storage directories
+                                
     Path(settings.LOCAL_STORAGE_PATH).mkdir(parents=True, exist_ok=True)
     logger.info(f"Storage directory: {settings.LOCAL_STORAGE_PATH}")
     
-    # Connect to message publisher
+                                  
     try:
         await message_publisher.connect()
         logger.info("✓ Connected to RabbitMQ")
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
     
     yield
     
-    # Shutdown
+              
     logger.info("Shutting down Document Processing Service...")
     await db.disconnect()
     await message_publisher.disconnect()
@@ -50,21 +50,21 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware
+                 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure properly in production
+    allow_origins=["*"],                                    
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include API routes
+                    
 app.include_router(routes.router, prefix="/api/v1/documents", tags=["documents"])
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
+                               
     return {
         "status": "healthy",
         "service": settings.SERVICE_NAME,
@@ -74,7 +74,7 @@ async def health_check():
 
 @app.get("/")
 async def root():
-    """Root endpoint"""
+                       
     return {
         "service": settings.SERVICE_NAME,
         "version": "1.0.0",

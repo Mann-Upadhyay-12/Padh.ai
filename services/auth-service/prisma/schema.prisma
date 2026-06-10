@@ -150,7 +150,7 @@ model ai_assistance_usage {
   user_id         String    @db.Uuid
   assistance_type String    @db.VarChar(50)
   coins_spent     Int
-  session_id      String?   @db.Uuid
+  learning_session_id      String?   @db.Uuid
   document_id     String?   @db.Uuid
   question_id     String?   @db.Uuid
   contest_id      String?   @db.Uuid
@@ -204,7 +204,7 @@ model bookmarks {
 model chat_messages {
   message_id   String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id      String?   @db.Uuid
-  session_id   String?   @db.Uuid
+  learning_session_id   String?   @db.Uuid
   role         String    @db.VarChar(20)
   message_text String
   metadata     Json?
@@ -379,6 +379,7 @@ model document_sections {
   section_number    Int
   section_title     String?   @db.VarChar(255)
   content_text      String?
+  embedding         Unsupported("vector(1536)")?
   parent_section_id String?   @db.Uuid
   depth_level       Int?      @default(0)
   page_number       Int?
@@ -412,8 +413,9 @@ model documents {
   estimated_read_time_minutes Int?
   created_at                  DateTime? @default(now()) @db.Timestamptz(6)
   deleted_at                  DateTime? @db.Timestamptz(6)
-  teacher_session_id          String?   @db.Uuid
+  course_cohort_id          String?   @db.Uuid
   uploaded_by_role            String?   @default("student") @db.VarChar(20)
+  document_metadata           document_metadata[]
 }
 
 model feature_flags {
@@ -427,7 +429,7 @@ model feature_flags {
 
 model generated_notes {
   note_id     String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  session_id  String    @db.Uuid
+  learning_session_id  String    @db.Uuid
   user_id     String?   @db.Uuid
   document_id String?   @db.Uuid
   section_id  String?   @db.Uuid
@@ -438,7 +440,7 @@ model generated_notes {
   created_at  DateTime? @default(now()) @db.Timestamptz(6)
   updated_at  DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([session_id], map: "idx_notes_session")
+  @@index([learning_session_id], map: "idx_notes_session")
 }
 
 model global_leaderboard {
@@ -561,8 +563,10 @@ model push_tokens {
 }
 
 model questions {
+  document_id               String?                    @db.Uuid
+  course_cohort_id                  String?                    @db.Uuid
   question_id               String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  session_id                String    @db.Uuid
+  learning_session_id                String    @db.Uuid
   session_knowledge_unit_id String?   @db.Uuid
   question_text             String
   question_type             String    @db.VarChar(50)
@@ -576,7 +580,9 @@ model questions {
   average_score             Decimal?  @db.Decimal(5, 2)
   created_at                DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([session_id], map: "idx_questions_session")
+  @@index([learning_session_id], map: "idx_questions_session")
+  documents                 documents?                 @relation(fields: [document_id], references: [document_id], onDelete: Cascade, onUpdate: NoAction)
+  course_cohorts                   course_cohorts?                   @relation(fields: [course_cohort_id], references: [course_cohort_id], onDelete: Cascade, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -584,7 +590,7 @@ model questions {
 model quiz_assignments {
   assignment_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   quiz_id            String    @db.Uuid
-  teacher_session_id String    @db.Uuid
+  course_cohort_id String    @db.Uuid
   assigned_by        String    @db.Uuid
   assigned_at        DateTime? @default(now()) @db.Timestamptz(6)
   available_from     DateTime? @db.Timestamptz(6)
@@ -594,9 +600,9 @@ model quiz_assignments {
   weight_in_grading  Decimal?  @db.Decimal(5, 2)
   status             String    @default("scheduled") @db.VarChar(20)
 
-  @@unique([quiz_id, teacher_session_id], map: "quiz_assignments_unique")
+  @@unique([quiz_id, course_cohort_id], map: "quiz_assignments_unique")
   @@index([quiz_id], map: "idx_quiz_assignments_quiz")
-  @@index([teacher_session_id], map: "idx_quiz_assignments_session")
+  @@index([course_cohort_id], map: "idx_quiz_assignments_session")
 }
 
 model quiz_attempt_questions {
@@ -610,14 +616,14 @@ model quiz_attempt_questions {
 model quiz_attempts {
   attempt_id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id            String    @db.Uuid
-  session_id         String?   @db.Uuid
+  learning_session_id         String?   @db.Uuid
   quiz_type          String?   @db.VarChar(50)
   start_time         DateTime? @default(now()) @db.Timestamptz(6)
   end_time           DateTime? @db.Timestamptz(6)
   score_percentage   Decimal?  @db.Decimal(5, 2)
   created_at         DateTime? @default(now()) @db.Timestamptz(6)
   assignment_id      String?   @db.Uuid
-  teacher_session_id String?   @db.Uuid
+  course_cohort_id String?   @db.Uuid
   attempt_number     Int?      @default(1)
 
   @@index([user_id], map: "idx_quiz_attempts_user")
@@ -629,7 +635,7 @@ model quiz_definitions {
   quiz_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   created_by         String    @db.Uuid
   college_id         String    @db.Uuid
-  teacher_session_id String?   @db.Uuid
+  course_cohort_id String?   @db.Uuid
   title              String    @db.VarChar(255)
   description        String?
   quiz_type          String    @default("mixed") @db.VarChar(30)
@@ -656,24 +662,24 @@ model reading_progress {
   @@index([document_id], map: "idx_reading_progress_doc")
 }
 
-model session_documents {
-  session_id  String    @db.Uuid
+model learning_learning_session_documents {
+  learning_session_id  String    @db.Uuid
   document_id String    @db.Uuid
   added_at    DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@id([session_id, document_id])
+  @@id([learning_session_id, document_id])
 }
 
-model session_knowledge_units {
+model learning_session_knowledge_units {
   sku_id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  session_id     String    @db.Uuid
+  learning_session_id     String    @db.Uuid
   source_type    String    @db.VarChar(30)
   source_ref_id  String?   @db.Uuid
   content_text   String
-  embedding_json Json?
+  embedding      Unsupported("vector(1536)")?
   created_at     DateTime? @default(now()) @db.Timestamptz(6)
 
-  @@index([session_id], map: "idx_sku_session")
+  @@index([learning_session_id], map: "idx_sku_session")
 }
 
 model shared_resource_documents {
@@ -700,10 +706,10 @@ model shared_resources {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model student_enrollments {
+model course_cohort_enrollments {
   enrollment_id      String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   student_id         String    @db.Uuid
-  teacher_session_id String    @db.Uuid
+  course_cohort_id String    @db.Uuid
   enrolled_at        DateTime? @default(now()) @db.Timestamptz(6)
   enrolled_by        String    @default("self") @db.VarChar(20)
   status             String    @default("active") @db.VarChar(20)
@@ -711,11 +717,11 @@ model student_enrollments {
   last_active_at     DateTime? @db.Timestamptz(6)
   dropped_at         DateTime? @db.Timestamptz(6)
 
-  teacher_sessions teacher_sessions @relation(fields: [teacher_session_id], references: [session_id], onDelete: NoAction, onUpdate: NoAction)
+  course_cohorts course_cohorts @relation(fields: [course_cohort_id], references: [course_cohort_id], onDelete: NoAction, onUpdate: NoAction)
 
-  @@unique([student_id, teacher_session_id], map: "student_enrollments_unique")
-  @@index([teacher_session_id], map: "idx_student_enrollments_session")
-  @@index([student_id], map: "idx_student_enrollments_student")
+  @@unique([student_id, course_cohort_id], map: "course_cohort_enrollments_unique")
+  @@index([course_cohort_id], map: "idx_course_cohort_enrollments_session")
+  @@index([student_id], map: "idx_course_cohort_enrollments_student")
 }
 
 model study_groups {
@@ -729,13 +735,14 @@ model study_groups {
   created_at      DateTime? @default(now()) @db.Timestamptz(6)
 }
 
-model study_sessions {
-  session_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+model learning_sessions {
+  learning_session_id            String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   user_id               String?   @db.Uuid
+  course_cohort_id     String?   @db.Uuid
   start_time            DateTime  @default(now()) @db.Timestamptz(6)
   end_time              DateTime? @db.Timestamptz(6)
   duration_minutes      Int?
-  session_type          String?   @db.VarChar(50)
+  learning_session_type          String?   @db.VarChar(50)
   is_public             Boolean?  @default(false)
   is_system_generated   Boolean?  @default(false)
   focus_score           Decimal?  @db.Decimal(3, 2)
@@ -744,6 +751,8 @@ model study_sessions {
   created_at            DateTime? @default(now()) @db.Timestamptz(6)
 
   @@index([user_id], map: "idx_sessions_user")
+
+  course_cohorts       course_cohorts? @relation(fields: [course_cohort_id], references: [course_cohort_id], onDelete: NoAction, onUpdate: NoAction)
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
@@ -812,8 +821,8 @@ model teacher_profiles {
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model teacher_session_documents {
-  teacher_session_id String    @db.Uuid
+model course_cohort_documents {
+  course_cohort_id String    @db.Uuid
   document_id        String    @db.Uuid
   display_order      Int       @default(0)
   is_mandatory       Boolean?  @default(true)
@@ -821,23 +830,23 @@ model teacher_session_documents {
   added_at           DateTime? @default(now()) @db.Timestamptz(6)
   added_by           String?   @db.Uuid
 
-  @@id([teacher_session_id, document_id])
+  @@id([course_cohort_id, document_id])
   @@index([document_id], map: "idx_tsd_document")
-  @@index([teacher_session_id, display_order], map: "idx_tsd_session")
+  @@index([course_cohort_id, display_order], map: "idx_tsd_session")
 }
 
 /// This table contains check constraints and requires additional setup for migrations. Visit https://pris.ly/d/check-constraints for more info.
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
-model teacher_sessions {
-  session_id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+model course_cohorts {
+  course_cohort_id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   teacher_id        String    @db.Uuid
   college_id        String    @db.Uuid
   subject_id        String?   @db.Uuid
   grade_id          String?   @db.Uuid
   title             String    @db.VarChar(255)
   description       String?
-  session_code      String    @unique(map: "teacher_sessions_code_key") @db.VarChar(20)
-  session_type      String    @default("progressive") @db.VarChar(30)
+  course_cohort_code      String    @unique(map: "course_cohorts_code_key") @db.VarChar(20)
+  course_cohort_type      String    @default("progressive") @db.VarChar(30)
   status            String    @default("draft") @db.VarChar(20)
   starts_at         DateTime? @db.Timestamptz(6)
   ends_at           DateTime? @db.Timestamptz(6)
@@ -849,12 +858,13 @@ model teacher_sessions {
   created_at        DateTime? @default(now()) @db.Timestamptz(6)
   updated_at        DateTime? @default(now()) @db.Timestamptz(6)
 
-  student_enrollments student_enrollments[]
+  course_cohort_enrollments course_cohort_enrollments[]
+  learning_sessions      learning_sessions[]
 
-  @@index([session_code], map: "idx_teacher_sessions_code")
-  @@index([college_id], map: "idx_teacher_sessions_college")
-  @@index([status], map: "idx_teacher_sessions_status")
-  @@index([teacher_id], map: "idx_teacher_sessions_teacher")
+  @@index([course_cohort_code], map: "idx_course_cohorts_code")
+  @@index([college_id], map: "idx_course_cohorts_college")
+  @@index([status], map: "idx_course_cohorts_status")
+  @@index([teacher_id], map: "idx_course_cohorts_teacher")
 }
 
 model topic_mastery {
@@ -934,7 +944,7 @@ model user_preferences_ml {
   preferred_difficulty        String?   @db.VarChar(20)
   study_time_preference       String?   @db.VarChar(20)
   session_duration_preference Int?
-  embedding_json              Json?
+  embedding                   Unsupported("vector(1536)")?
   last_updated_at             DateTime? @default(now()) @db.Timestamptz(6)
 }
 
@@ -960,4 +970,17 @@ model user_stats {
   total_documents_uploaded Int?      @default(0)
   total_questions_answered Int?      @default(0)
   last_updated_at          DateTime? @default(now()) @db.Timestamptz(6)
+}
+
+model document_metadata {
+  metadata_id String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  document_id String    @db.Uuid
+  key         String    @db.VarChar(100)
+  value       Json
+  created_at  DateTime? @default(now()) @db.Timestamptz(6)
+  updated_at  DateTime? @default(now()) @db.Timestamptz(6)
+  documents   documents @relation(fields: [document_id], references: [document_id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@unique([document_id, key], map: "document_metadata_unique_key")
+  @@index([document_id], map: "idx_document_metadata_doc")
 }

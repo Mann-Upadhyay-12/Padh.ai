@@ -30,7 +30,7 @@ func healthHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func notificationsHandler(w http.ResponseWriter, r *http.Request) {
-	// For now, return a dummy list of notifications
+	
 	notifications := []map[string]string{
 		{"id": "1", "message": "You have a new message"},
 		{"id": "2", "message": "Your request has been approved"},

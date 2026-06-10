@@ -16,11 +16,11 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+             
     logger.info("Starting Session Management Service...")
     await db.connect()
     
-    # Auto-seed required records
+                                
     try:
         dummy_college_id = "00000000-0000-0000-0000-000000000000"
         exists = await db.colleges.find_unique(where={"college_id": dummy_college_id})
@@ -39,7 +39,7 @@ async def lifespan(app: FastAPI):
 
     await message_publisher.connect()
     yield
-    # Shutdown
+              
     logger.info("Shutting down Session Management Service...")
     await db.disconnect()
     await message_publisher.disconnect()
@@ -51,7 +51,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# Include API routes
+                    
 app.include_router(routes.router, prefix="/api/v1/sessions", tags=["sessions"])
 
 @app.get("/health")

@@ -4,7 +4,7 @@ const router = express.Router();
 
 const SESSION_SERVICE_URL = process.env.SESSION_SERVICE_URL;
 
-// Helper to get headers for forwarding
+
 const getForwardHeaders = (req) => ({
   'Authorization': req.headers['authorization'],
   'x-user-id': req.headers['x-user-id'],
@@ -12,9 +12,9 @@ const getForwardHeaders = (req) => ({
   'Content-Type': 'application/json'
 });
 
-router.post('/teacher/sessions', async (req, res) => {
+router.post('/course/cohorts', async (req, res) => {
   try {
-    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions`, req.body, {
+    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/course_cohorts`, req.body, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -23,9 +23,9 @@ router.post('/teacher/sessions', async (req, res) => {
   }
 });
 
-router.get('/teacher/sessions/:sessionId/participants', async (req, res) => {
+router.get('/course/cohorts/:cohortId/participants', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions/${req.params.sessionId}/participants`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/course_cohorts/${req.params.cohortId}/participants`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -34,9 +34,9 @@ router.get('/teacher/sessions/:sessionId/participants', async (req, res) => {
   }
 });
 
-router.get('/teacher/sessions/:sessionId/documents', async (req, res) => {
+router.get('/course/cohorts/:cohortId/documents', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions/${req.params.sessionId}/documents`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/course_cohorts/${req.params.cohortId}/documents`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -45,9 +45,9 @@ router.get('/teacher/sessions/:sessionId/documents', async (req, res) => {
   }
 });
 
-router.get('/teacher/sessions/:sessionId/telemetrics', async (req, res) => {
+router.get('/course/cohorts/:cohortId/telemetrics', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/sessions/${req.params.sessionId}/telemetrics`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/course_cohorts/${req.params.cohortId}/telemetrics`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -56,9 +56,9 @@ router.get('/teacher/sessions/:sessionId/telemetrics', async (req, res) => {
   }
 });
 
-router.get('/teacher/:teacherId/sessions', async (req, res) => {
+router.get('/teacher/:teacherId/cohorts', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/${req.params.teacherId}/sessions`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/teacher/${req.params.teacherId}/course_cohorts`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -90,10 +90,10 @@ router.get('/student/:studentId/enrollments', async (req, res) => {
   }
 });
 
-// Standard Study Sessions
-router.post('/', async (req, res) => {
+
+router.post('/learning-sessions', async (req, res) => {
   try {
-    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/sessions`, req.body, {
+    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/learning-sessions`, req.body, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -102,9 +102,9 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.get('/:sessionId', async (req, res) => {
+router.get('/learning-sessions/:sessionId', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/sessions/${req.params.sessionId}`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/learning-sessions/${req.params.sessionId}`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -113,9 +113,9 @@ router.get('/:sessionId', async (req, res) => {
   }
 });
 
-router.get('/users/:userId/active', async (req, res) => {
+router.get('/users/:userId/learning-sessions/active', async (req, res) => {
   try {
-    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/users/${req.params.userId}/sessions/active`, {
+    const response = await axios.get(`${SESSION_SERVICE_URL}/api/v1/sessions/users/${req.params.userId}/learning-sessions/active`, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);
@@ -124,9 +124,9 @@ router.get('/users/:userId/active', async (req, res) => {
   }
 });
 
-router.post('/:sessionId/end', async (req, res) => {
+router.post('/learning-sessions/:sessionId/end', async (req, res) => {
   try {
-    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/sessions/${req.params.sessionId}/end`, req.body, {
+    const response = await axios.post(`${SESSION_SERVICE_URL}/api/v1/sessions/learning-sessions/${req.params.sessionId}/end`, req.body, {
         headers: getForwardHeaders(req)
     });
     res.json(response.data);

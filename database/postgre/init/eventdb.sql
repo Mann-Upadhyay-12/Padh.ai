@@ -49,14 +49,14 @@ BEGIN
     partition_name := TO_CHAR(next_quarter_start, 'YYYY') || '_q' ||
                      EXTRACT(QUARTER FROM next_quarter_start)::TEXT;
    
-    -- Create partitions and indexes for session_activity_logs
+    -- Create partitions and indexes for learning_session_activity_logs
     EXECUTE format(
-        'CREATE TABLE IF NOT EXISTS session_activity_logs_%s PARTITION OF session_activity_logs FOR VALUES FROM (%L) TO (%L)',
+        'CREATE TABLE IF NOT EXISTS learning_session_activity_logs_%s PARTITION OF learning_session_activity_logs FOR VALUES FROM (%L) TO (%L)',
         partition_name, next_quarter_start, next_quarter_end
     );
-    EXECUTE format('CREATE INDEX ON session_activity_logs_%s (session_id, timestamp DESC)', partition_name);
-    EXECUTE format('CREATE INDEX ON session_activity_logs_%s (user_id, timestamp DESC)', partition_name);
-    EXECUTE format('CREATE INDEX ON session_activity_logs_%s (activity_type, timestamp DESC)', partition_name);
+    EXECUTE format('CREATE INDEX ON learning_session_activity_logs_%s (learning_session_id, timestamp DESC)', partition_name);
+    EXECUTE format('CREATE INDEX ON learning_session_activity_logs_%s (user_id, timestamp DESC)', partition_name);
+    EXECUTE format('CREATE INDEX ON learning_session_activity_logs_%s (activity_type, timestamp DESC)', partition_name);
    
     -- Create partitions and indexes for api_usage_logs
     EXECUTE format(
@@ -339,12 +339,12 @@ CREATE TABLE public.search_history (
 ALTER TABLE public.search_history OWNER TO postgres;
 
 --
--- Name: session_activity_logs; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_activity_logs (
+CREATE TABLE public.learning_session_activity_logs (
     activity_id uuid DEFAULT gen_random_uuid() NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid NOT NULL,
     user_id uuid NOT NULL,
     activity_type character varying(50) NOT NULL,
     "timestamp" timestamp with time zone DEFAULT now() NOT NULL,
@@ -353,71 +353,71 @@ CREATE TABLE public.session_activity_logs (
 PARTITION BY RANGE ("timestamp");
 
 
-ALTER TABLE public.session_activity_logs OWNER TO postgres;
+ALTER TABLE public.learning_session_activity_logs OWNER TO postgres;
 
 --
--- Name: session_activity_logs_2025_q1; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q1; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_activity_logs_2025_q1 (
-    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT session_activity_logs_activity_id_not_null NOT NULL,
-    session_id uuid CONSTRAINT session_activity_logs_session_id_not_null NOT NULL,
-    user_id uuid CONSTRAINT session_activity_logs_user_id_not_null NOT NULL,
-    activity_type character varying(50) CONSTRAINT session_activity_logs_activity_type_not_null NOT NULL,
-    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT session_activity_logs_timestamp_not_null NOT NULL,
+CREATE TABLE public.learning_session_activity_logs_2025_q1 (
+    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT learning_session_activity_logs_activity_id_not_null NOT NULL,
+    learning_session_id uuid CONSTRAINT learning_session_activity_logs_learning_session_id_not_null NOT NULL,
+    user_id uuid CONSTRAINT learning_session_activity_logs_user_id_not_null NOT NULL,
+    activity_type character varying(50) CONSTRAINT learning_session_activity_logs_activity_type_not_null NOT NULL,
+    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT learning_session_activity_logs_timestamp_not_null NOT NULL,
     metadata jsonb
 );
 
 
-ALTER TABLE public.session_activity_logs_2025_q1 OWNER TO postgres;
+ALTER TABLE public.learning_session_activity_logs_2025_q1 OWNER TO postgres;
 
 --
--- Name: session_activity_logs_2025_q2; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q2; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_activity_logs_2025_q2 (
-    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT session_activity_logs_activity_id_not_null NOT NULL,
-    session_id uuid CONSTRAINT session_activity_logs_session_id_not_null NOT NULL,
-    user_id uuid CONSTRAINT session_activity_logs_user_id_not_null NOT NULL,
-    activity_type character varying(50) CONSTRAINT session_activity_logs_activity_type_not_null NOT NULL,
-    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT session_activity_logs_timestamp_not_null NOT NULL,
+CREATE TABLE public.learning_session_activity_logs_2025_q2 (
+    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT learning_session_activity_logs_activity_id_not_null NOT NULL,
+    learning_session_id uuid CONSTRAINT learning_session_activity_logs_learning_session_id_not_null NOT NULL,
+    user_id uuid CONSTRAINT learning_session_activity_logs_user_id_not_null NOT NULL,
+    activity_type character varying(50) CONSTRAINT learning_session_activity_logs_activity_type_not_null NOT NULL,
+    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT learning_session_activity_logs_timestamp_not_null NOT NULL,
     metadata jsonb
 );
 
 
-ALTER TABLE public.session_activity_logs_2025_q2 OWNER TO postgres;
+ALTER TABLE public.learning_session_activity_logs_2025_q2 OWNER TO postgres;
 
 --
--- Name: session_activity_logs_2025_q3; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q3; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_activity_logs_2025_q3 (
-    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT session_activity_logs_activity_id_not_null NOT NULL,
-    session_id uuid CONSTRAINT session_activity_logs_session_id_not_null NOT NULL,
-    user_id uuid CONSTRAINT session_activity_logs_user_id_not_null NOT NULL,
-    activity_type character varying(50) CONSTRAINT session_activity_logs_activity_type_not_null NOT NULL,
-    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT session_activity_logs_timestamp_not_null NOT NULL,
+CREATE TABLE public.learning_session_activity_logs_2025_q3 (
+    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT learning_session_activity_logs_activity_id_not_null NOT NULL,
+    learning_session_id uuid CONSTRAINT learning_session_activity_logs_learning_session_id_not_null NOT NULL,
+    user_id uuid CONSTRAINT learning_session_activity_logs_user_id_not_null NOT NULL,
+    activity_type character varying(50) CONSTRAINT learning_session_activity_logs_activity_type_not_null NOT NULL,
+    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT learning_session_activity_logs_timestamp_not_null NOT NULL,
     metadata jsonb
 );
 
 
-ALTER TABLE public.session_activity_logs_2025_q3 OWNER TO postgres;
+ALTER TABLE public.learning_session_activity_logs_2025_q3 OWNER TO postgres;
 
 --
--- Name: session_activity_logs_2025_q4; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q4; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_activity_logs_2025_q4 (
-    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT session_activity_logs_activity_id_not_null NOT NULL,
-    session_id uuid CONSTRAINT session_activity_logs_session_id_not_null NOT NULL,
-    user_id uuid CONSTRAINT session_activity_logs_user_id_not_null NOT NULL,
-    activity_type character varying(50) CONSTRAINT session_activity_logs_activity_type_not_null NOT NULL,
-    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT session_activity_logs_timestamp_not_null NOT NULL,
+CREATE TABLE public.learning_session_activity_logs_2025_q4 (
+    activity_id uuid DEFAULT gen_random_uuid() CONSTRAINT learning_session_activity_logs_activity_id_not_null NOT NULL,
+    learning_session_id uuid CONSTRAINT learning_session_activity_logs_learning_session_id_not_null NOT NULL,
+    user_id uuid CONSTRAINT learning_session_activity_logs_user_id_not_null NOT NULL,
+    activity_type character varying(50) CONSTRAINT learning_session_activity_logs_activity_type_not_null NOT NULL,
+    "timestamp" timestamp with time zone DEFAULT now() CONSTRAINT learning_session_activity_logs_timestamp_not_null NOT NULL,
     metadata jsonb
 );
 
 
-ALTER TABLE public.session_activity_logs_2025_q4 OWNER TO postgres;
+ALTER TABLE public.learning_session_activity_logs_2025_q4 OWNER TO postgres;
 
 --
 -- Name: system_metrics; Type: TABLE; Schema: public; Owner: postgres
@@ -552,31 +552,31 @@ ALTER TABLE ONLY public.audit_log ATTACH PARTITION public.audit_log_2025_q4 FOR 
 
 
 --
--- Name: session_activity_logs_2025_q1; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q1; Type: TABLE ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs ATTACH PARTITION public.session_activity_logs_2025_q1 FOR VALUES FROM ('2025-01-01 00:00:00+05:30') TO ('2025-04-01 00:00:00+05:30');
-
-
---
--- Name: session_activity_logs_2025_q2; Type: TABLE ATTACH; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.session_activity_logs ATTACH PARTITION public.session_activity_logs_2025_q2 FOR VALUES FROM ('2025-04-01 00:00:00+05:30') TO ('2025-07-01 00:00:00+05:30');
+ALTER TABLE ONLY public.learning_session_activity_logs ATTACH PARTITION public.learning_session_activity_logs_2025_q1 FOR VALUES FROM ('2025-01-01 00:00:00+05:30') TO ('2025-04-01 00:00:00+05:30');
 
 
 --
--- Name: session_activity_logs_2025_q3; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q2; Type: TABLE ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs ATTACH PARTITION public.session_activity_logs_2025_q3 FOR VALUES FROM ('2025-07-01 00:00:00+05:30') TO ('2025-10-01 00:00:00+05:30');
+ALTER TABLE ONLY public.learning_session_activity_logs ATTACH PARTITION public.learning_session_activity_logs_2025_q2 FOR VALUES FROM ('2025-04-01 00:00:00+05:30') TO ('2025-07-01 00:00:00+05:30');
 
 
 --
--- Name: session_activity_logs_2025_q4; Type: TABLE ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q3; Type: TABLE ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs ATTACH PARTITION public.session_activity_logs_2025_q4 FOR VALUES FROM ('2025-10-01 00:00:00+05:30') TO ('2026-01-01 00:00:00+05:30');
+ALTER TABLE ONLY public.learning_session_activity_logs ATTACH PARTITION public.learning_session_activity_logs_2025_q3 FOR VALUES FROM ('2025-07-01 00:00:00+05:30') TO ('2025-10-01 00:00:00+05:30');
+
+
+--
+-- Name: learning_session_activity_logs_2025_q4; Type: TABLE ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_session_activity_logs ATTACH PARTITION public.learning_session_activity_logs_2025_q4 FOR VALUES FROM ('2025-10-01 00:00:00+05:30') TO ('2026-01-01 00:00:00+05:30');
 
 
 --
@@ -704,43 +704,43 @@ ALTER TABLE ONLY public.search_history
 
 
 --
--- Name: session_activity_logs session_activity_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs learning_session_activity_logs_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs
-    ADD CONSTRAINT session_activity_logs_pkey PRIMARY KEY (activity_id, "timestamp");
-
-
---
--- Name: session_activity_logs_2025_q1 session_activity_logs_2025_q1_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.session_activity_logs_2025_q1
-    ADD CONSTRAINT session_activity_logs_2025_q1_pkey PRIMARY KEY (activity_id, "timestamp");
+ALTER TABLE ONLY public.learning_session_activity_logs
+    ADD CONSTRAINT learning_session_activity_logs_pkey PRIMARY KEY (activity_id, "timestamp");
 
 
 --
--- Name: session_activity_logs_2025_q2 session_activity_logs_2025_q2_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q1 learning_session_activity_logs_2025_q1_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs_2025_q2
-    ADD CONSTRAINT session_activity_logs_2025_q2_pkey PRIMARY KEY (activity_id, "timestamp");
-
-
---
--- Name: session_activity_logs_2025_q3 session_activity_logs_2025_q3_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.session_activity_logs_2025_q3
-    ADD CONSTRAINT session_activity_logs_2025_q3_pkey PRIMARY KEY (activity_id, "timestamp");
+ALTER TABLE ONLY public.learning_session_activity_logs_2025_q1
+    ADD CONSTRAINT learning_session_activity_logs_2025_q1_pkey PRIMARY KEY (activity_id, "timestamp");
 
 
 --
--- Name: session_activity_logs_2025_q4 session_activity_logs_2025_q4_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q2 learning_session_activity_logs_2025_q2_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_activity_logs_2025_q4
-    ADD CONSTRAINT session_activity_logs_2025_q4_pkey PRIMARY KEY (activity_id, "timestamp");
+ALTER TABLE ONLY public.learning_session_activity_logs_2025_q2
+    ADD CONSTRAINT learning_session_activity_logs_2025_q2_pkey PRIMARY KEY (activity_id, "timestamp");
+
+
+--
+-- Name: learning_session_activity_logs_2025_q3 learning_session_activity_logs_2025_q3_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_session_activity_logs_2025_q3
+    ADD CONSTRAINT learning_session_activity_logs_2025_q3_pkey PRIMARY KEY (activity_id, "timestamp");
+
+
+--
+-- Name: learning_session_activity_logs_2025_q4 learning_session_activity_logs_2025_q4_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_session_activity_logs_2025_q4
+    ADD CONSTRAINT learning_session_activity_logs_2025_q4_pkey PRIMARY KEY (activity_id, "timestamp");
 
 
 --
@@ -787,7 +787,7 @@ ALTER TABLE ONLY public.system_metrics_2025_q4
 -- Name: idx_activity_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_activity_session ON ONLY public.session_activity_logs USING btree (session_id, "timestamp" DESC);
+CREATE INDEX idx_activity_session ON ONLY public.learning_session_activity_logs USING btree (learning_session_id, "timestamp" DESC);
 
 
 --
@@ -854,31 +854,31 @@ ALTER INDEX public.audit_log_pkey ATTACH PARTITION public.audit_log_2025_q4_pkey
 
 
 --
--- Name: session_activity_logs_2025_q1_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q1_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER INDEX public.session_activity_logs_pkey ATTACH PARTITION public.session_activity_logs_2025_q1_pkey;
-
-
---
--- Name: session_activity_logs_2025_q2_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
---
-
-ALTER INDEX public.session_activity_logs_pkey ATTACH PARTITION public.session_activity_logs_2025_q2_pkey;
+ALTER INDEX public.learning_session_activity_logs_pkey ATTACH PARTITION public.learning_session_activity_logs_2025_q1_pkey;
 
 
 --
--- Name: session_activity_logs_2025_q3_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q2_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER INDEX public.session_activity_logs_pkey ATTACH PARTITION public.session_activity_logs_2025_q3_pkey;
+ALTER INDEX public.learning_session_activity_logs_pkey ATTACH PARTITION public.learning_session_activity_logs_2025_q2_pkey;
 
 
 --
--- Name: session_activity_logs_2025_q4_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+-- Name: learning_session_activity_logs_2025_q3_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
 --
 
-ALTER INDEX public.session_activity_logs_pkey ATTACH PARTITION public.session_activity_logs_2025_q4_pkey;
+ALTER INDEX public.learning_session_activity_logs_pkey ATTACH PARTITION public.learning_session_activity_logs_2025_q3_pkey;
+
+
+--
+-- Name: learning_session_activity_logs_2025_q4_pkey; Type: INDEX ATTACH; Schema: public; Owner: postgres
+--
+
+ALTER INDEX public.learning_session_activity_logs_pkey ATTACH PARTITION public.learning_session_activity_logs_2025_q4_pkey;
 
 
 --

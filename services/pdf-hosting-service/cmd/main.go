@@ -18,7 +18,7 @@ func main() {
 	service := service.NewPDFService()
 	handler := handlers.NewPDFHandler(service)
 
-	// Test Redis connection
+	
 	ctx := context.Background()
 	if err := service.Redis.Ping(ctx).Err(); err != nil {
 		log.Printf("Warning: Redis connection failed: %v", err)
@@ -28,11 +28,11 @@ func main() {
 
 	r := mux.NewRouter()
 
-	// Apply middleware
+	
 	r.Use(middleware.CorsMiddleware)
 	r.Use(middleware.LoggingMiddleware)
 
-	// Routes
+	
 	r.HandleFunc("/health", handler.HealthHandler).Methods("GET")
 	r.HandleFunc("/api/get-pdf-url", handler.GetPDFURL).Methods("POST")
 	r.HandleFunc("/api/proxy-pdf", handler.ProxyPDF).Methods("GET")

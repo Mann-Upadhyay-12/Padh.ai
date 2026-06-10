@@ -42,17 +42,17 @@ export default function Home() {
     >
       <div className="mx-auto max-w-7xl px-4 md:px-6 lg:px-8 space-y-16 pt-10">
         
-        {/* Row 1: Metrics */}
+        {}
         <motion.div variants={itemVariants}>
           <DashboardMetrics />
         </motion.div>
 
-        {/* Row 2: Intelligent Routing */}
+        {}
         <motion.div variants={itemVariants}>
           <IntelligentRouting />
         </motion.div>
        
-        {/* Row 3: Active Processes (Courses) */}
+        {}
         <motion.div variants={itemVariants}>
           <ActiveProcesses courses={courses} />
         </motion.div>

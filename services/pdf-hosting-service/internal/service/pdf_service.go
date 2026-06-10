@@ -27,7 +27,7 @@ func NewPDFService() *PDFService {
 		pdfDir = "./pdfs"
 	}
 
-	// Create PDF directory if it doesn't exist
+	
 	if err := os.MkdirAll(pdfDir, 0755); err != nil {
 		log.Fatalf("Failed to create PDF directory: %v", err)
 	}

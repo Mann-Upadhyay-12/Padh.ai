@@ -12,7 +12,7 @@ async def get_user(db: Prisma, user_id: str):
 
 async def create_user(db: Prisma, user: UserCreate):
     hashed_password = get_password_hash(user.password)
-    # Generate verification token
+                                 
     verification_token = str(uuid.uuid4())
     expires = datetime.utcnow() + timedelta(hours=24)
     
@@ -69,10 +69,10 @@ async def create_user_oauth(db: Prisma, provider: str, provider_user_id: str, em
     return await db.user.create(
         data={
             "email": email,
-            "password_hash": "OAUTH_USER", # Dummy password hash
+            "password_hash": "OAUTH_USER",                      
             "first_name": first_name,
             "last_name": last_name,
-            "email_verified": True, # OAuth emails are usually verified
+            "email_verified": True,                                    
             "oauth_connections": {
                 "create": {
                     "provider": provider,

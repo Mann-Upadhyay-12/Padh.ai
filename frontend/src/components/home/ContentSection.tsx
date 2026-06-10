@@ -33,7 +33,7 @@ export function ContentSection({
  
   return (
     <section className="py-12 md:py-16 animate-fade-in">
-      {/* Section Header */}
+      {}
       <div className="mb-8">
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
@@ -66,7 +66,7 @@ export function ContentSection({
           )}
         </div>
        
-        {/* Filters & View Options */}
+        {}
         {showFilters && (
           <div className="flex items-center justify-between gap-4 pt-4 border-t border-border/50">
             <div className="flex items-center gap-2">
@@ -111,7 +111,7 @@ export function ContentSection({
         )}
       </div>
      
-      {/* Content Grid */}
+      {}
       <div className={`grid grid-cols-1 gap-6 ${viewMode === "grid" ? gridCols[columns] : ""}`}>
         {cards.map((card, index) => (
           <div
@@ -124,7 +124,7 @@ export function ContentSection({
         ))}
       </div>
      
-      {/* Load More */}
+      {}
       {cards.length >= 6 && (
         <div className="mt-8 text-center">
           <Button

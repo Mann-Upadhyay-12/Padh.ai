@@ -4,7 +4,7 @@ from typing import Optional
 from uuid import UUID
 
 class ProgressUpdate(BaseModel):
-    """Request body for updating reading progress"""
+                                                    
     user_id: UUID
     document_id: UUID
     section_id: UUID

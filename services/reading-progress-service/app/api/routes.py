@@ -17,10 +17,10 @@ async def update_reading_progress(
     progress_data: ProgressUpdate,
     db: Prisma = Depends(get_db)
 ):
-    """
-    Update user's reading progress
-    CRITICAL ENDPOINT - Called by frontend when user scrolls
-    """
+\
+\
+\
+       
     
     try:
         progress, section_changed = await ProgressService.update_progress(
@@ -60,7 +60,7 @@ async def get_reading_progress(
     document_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Get user's reading progress for a specific document"""
+                                                             
     
     progress = await ProgressService.get_progress(db, user_id, document_id)
     
@@ -85,7 +85,7 @@ async def get_user_progress_summary(
     limit: int = 10,
     db: Prisma = Depends(get_db)
 ):
-    """Get summary of user's reading progress across all documents"""
+                                                                     
     
     summary = await ProgressService.get_user_progress_summary(db, user_id, limit)
     return {"progress": summary, "total": len(summary)}
@@ -97,7 +97,7 @@ async def mark_section_completed(
     document_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Mark a section as completed"""
+                                     
     
     await ProgressService.mark_section_completed(
         db=db,
@@ -113,7 +113,7 @@ async def get_section_info(
     section_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Get information about a section"""
+                                         
     
     info = await SectionDetector.get_section_info(db, section_id)
     
@@ -131,7 +131,7 @@ async def get_section_id_by_page(
     page_number: int,
     db: Prisma = Depends(get_db)
 ):
-    """Get section ID for a specific page/slide"""
+                                                  
     
     section_id = await SectionDetector.get_section_by_page(db, document_id, page_number)
     

@@ -16,11 +16,11 @@ interface CourseCardProps {
 function CourseCard({ course }: CourseCardProps) {
   const [, setLocation] = useLocation();
   
-  // Deterministic level based on progress for variety
+  
   const level = course.progress > 80 ? "Advanced" : course.progress > 40 ? "Intermediate" : "Novice";
   const levelColor = level === "Advanced" ? "text-primary border-primary/30" : level === "Intermediate" ? "text-warning border-warning/30" : "text-info border-info/30";
 
-  // Varied placeholders based on course name or ID
+  
   const imageId = course.id.length % 5;
   const placeholders = [
     "https://images.unsplash.com/photo-1501504905252-473c47e087f8?w=800&auto=format&fit=crop",

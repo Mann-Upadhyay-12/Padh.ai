@@ -7,12 +7,12 @@ export default function NotFound() {
       <Card className="w-full max-w-md border-border/50 shadow-xl animate-scale-in">
         <CardContent className="pt-6">
           <div className="text-center">
-            {/* Icon */}
+            {}
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-destructive/10 mb-6">
               <AlertCircle className="h-8 w-8 text-destructive" />
             </div>
            
-            {/* Title */}
+            {}
             <h1 className="text-4xl font-bold text-foreground mb-2">
               404
             </h1>
@@ -20,12 +20,12 @@ export default function NotFound() {
               Page Not Found
             </h2>
            
-            {/* Description */}
+            {}
             <p className="text-muted-foreground mb-8">
               The page you're looking for doesn't exist or has been moved.
             </p>
            
-            {/* Actions */}
+            {}
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
                 variant="default"
@@ -46,7 +46,7 @@ export default function NotFound() {
               </Button>
             </div>
            
-            {/* Additional Help */}
+            {}
             <div className="mt-8 pt-8 border-t border-border/50">
               <p className="text-xs text-muted-foreground">
                 Need help? <a href="/support" className="text-primary hover:underline">Contact Support</a>

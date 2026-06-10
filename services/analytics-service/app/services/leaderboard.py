@@ -38,7 +38,7 @@ class LeaderboardService:
             self.db.commit()
     
     def update_global_leaderboard(self) -> bool:
-        """Update global leaderboard rankings"""
+                                                
         job_id = self._log_job_start('update_global_leaderboard')
         
         try:
@@ -57,7 +57,7 @@ class LeaderboardService:
             return False
     
     def cleanup_expired_rate_limits(self) -> int:
-        """Clean up expired rate limits"""
+                                          
         job_id = self._log_job_start('cleanup_rate_limits', 'cleanup')
         
         try:

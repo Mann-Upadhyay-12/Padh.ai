@@ -5,11 +5,11 @@ from typing import Dict
 logger = logging.getLogger(__name__)
 
 class TXTParser:
-    """Parse plain text documents"""
+                                    
     
     @staticmethod
     def detect_encoding(file_path: str) -> str:
-        """Detect file encoding"""
+                                  
         with open(file_path, 'rb') as file:
             raw_data = file.read()
             result = chardet.detect(raw_data)
@@ -17,12 +17,12 @@ class TXTParser:
     
     @staticmethod
     def parse(file_path: str) -> Dict:
-        """Extract text from TXT file"""
+                                        
         try:
-            # Detect encoding
+                             
             encoding = TXTParser.detect_encoding(file_path)
             
-            # Read file
+                       
             with open(file_path, 'r', encoding=encoding) as file:
                 content = file.read()
             

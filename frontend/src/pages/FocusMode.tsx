@@ -36,7 +36,8 @@ import { Progress } from "@/components/ui/progress";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 import ChatInterface from "@/components/layout/ChatInterface";
-import { getTopicData, type Topic, type Course } from "@/lib/data";
+import { NotesGenerator } from "@/components/notes/NotesGenerator";
+import { getTopicData, getDocumentQuestions, type Topic, type Course, type Question } from "@/lib/data";
 import { useAuth } from "@/hooks/use-auth";
 import axios from "axios";
 
@@ -53,7 +54,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   
-  // Track scroll speed
+  
   const lastScrollPos = useRef(0);
   const lastScrollTime = useRef(Date.now());
   const activeSectionRef = useRef<string | null>(null);
@@ -103,14 +104,14 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
             pageWrapper.style.height = `${viewport.height}px`;
             pageWrapper.setAttribute('data-page', pageNum.toString());
 
-            // Canvas for rendering
+            
             const canvas = document.createElement('canvas');
             canvas.height = viewport.height;
             canvas.width = viewport.width;
             canvas.className = 'absolute top-0 left-0 z-0';
             pageWrapper.appendChild(canvas);
 
-            // Text layer for selection
+            
             const textLayer = document.createElement('div');
             textLayer.className = 'absolute top-0 left-0 z-10 textLayer';
             textLayer.style.width = `${viewport.width}px`;
@@ -120,7 +121,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
             const context = canvas.getContext('2d')!;
             await page.render({ canvasContext: context, viewport: viewport }).promise;
             
-            // Render text layer
+            
             const textContent = await page.getTextContent();
             pdfjsLib.renderTextLayer({
               textContentSource: textContent,
@@ -142,7 +143,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
     loadPDF();
   }, [pdfUrl]);
 
-  // Handle scroll to detect active section and speed
+  
   const lastAlertTime = useRef(0);
 
   const handleScroll = useCallback(() => {
@@ -155,19 +156,19 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
     const scrollDelta = Math.abs(currentScrollPos - lastScrollPos.current);
     const timeDelta = currentTime - lastScrollTime.current;
     
-    // Pixels per second
+    
     const speed = timeDelta > 0 ? (scrollDelta / timeDelta) * 1000 : 0;
     
     lastScrollPos.current = currentScrollPos;
     lastScrollTime.current = currentTime;
 
-    const scrollPosition = currentScrollPos + 100; // Offset
+    const scrollPosition = currentScrollPos + 100; 
     const scrollPercentage = scrollPosition / container.scrollHeight;
 
-    // Weighted mapping: calculate boundaries based on text length
+    
     let totalChars = 0;
     const sectionMetadata = sections.map(s => {
-        const charCount = (s.content_text || "").length + (s.section_title || "").length + 100; // Add constant for overhead
+        const charCount = (s.content_text || "").length + (s.section_title || "").length + 100; 
         totalChars += charCount;
         return { id: s.section_id, charCount };
     });
@@ -187,24 +188,24 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
     
     if (currentSection) {
         if (activeSectionRef.current !== currentSection.section_id) {
-            // Check if we just zoomed past the PREVIOUS section
-            // Threshold: 5000px/s is extremely fast (approx 5 pages per second)
+            
+            
             if (activeSectionRef.current && speed > 5000 && (currentTime - lastAlertTime.current) > 10000) { 
                 const prevSection = sections.find(s => s.section_id === activeSectionRef.current);
                 let sectionName = prevSection?.section_title || "";
                 
-                // Filter out noisy section names (OCR artifacts, headers, etc.)
+                
                 const isNoisy = (name: string) => {
                     const trimmed = name.trim();
-                    if (!trimmed || trimmed.length < 5) return true; // Too short
-                    if (/^\d+$/.test(trimmed)) return true; // Just numbers
+                    if (!trimmed || trimmed.length < 5) return true; 
+                    if (/^\d+$/.test(trimmed)) return true; 
                     
-                    // Filter out things that look like sentences rather than headings
+                    
                     if ((trimmed.endsWith(".") || trimmed.endsWith("\"") || trimmed.endsWith("\u201d")) && trimmed.split(" ").length > 8) {
                         return true; 
                     }
 
-                    // Common noise patterns in academic papers/books
+                    
                     const noisePatterns = [
                         /^page \d+/i,
                         /^chapter \d+$/i,
@@ -212,32 +213,32 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
                         /true false/i,
                         /false true/i,
                         /stone true/i,
-                        /\b(TRUE|FALSE)\b.*\b(TRUE|FALSE)\b/i, // Sequences of booleans
+                        /\b(TRUE|FALSE)\b.*\b(TRUE|FALSE)\b/i, 
                         /all rights reserved/i,
                         /downloaded from/i,
                         /http/i,
-                        /^[A-Z\s]{1,10}$/, // Very short all-caps noise
-                        /^\d+$/            // Only numbers
+                        /^[A-Z\s]{1,10}$/, 
+                        /^\d+$/            
                     ];
                     
                     if (noisePatterns.some(p => p.test(trimmed))) return true;
 
-                    if (trimmed.includes("CHAPTER") && trimmed.length < 30 && !/[a-z]/.test(trimmed)) return true; // Short all-caps chapter headers
+                    if (trimmed.includes("CHAPTER") && trimmed.length < 30 && !/[a-z]/.test(trimmed)) return true; 
                     
-                    // Filter out lines with too many parentheses (likely diagrams/formulas)
+                    
                     const parenCount = (trimmed.match(/[\(\)\[\]\{\}]/g) || []).length;
                     if (parenCount > 6) return true;
 
-                    if (/[^\w\s\-\(\)\/\:\.,]/.test(trimmed) && trimmed.length < 15) return true; // Weird characters
+                    if (/[^\w\s\-\(\)\/\:\.,]/.test(trimmed) && trimmed.length < 15) return true; 
                     
                     return false;
                 };
 
                 if (!isNoisy(sectionName)) {
-                    // Ratio: 400/1200 = 0.33 words/px
+                    
                     const wordsPerSecond = Math.round(speed * 0.33);
                     
-                    // Report speed in a more relatable way if it's extreme
+                    
                     const displaySpeed = wordsPerSecond > 1000 ? `${Math.round(wordsPerSecond/100)*100}+` : wordsPerSecond;
                     
                     onScrollSpeedAlert?.(sectionName, displaySpeed as any, currentSection.section_id);
@@ -338,17 +339,17 @@ const VideoViewer = ({ videoUrl, authToken }: { videoUrl: string | null, authTok
   );
 };
 
-const QuizView = ({ questions: initialQuestions, onBack }: { questions?: any[], onBack: () => void }) => {
+const QuizView = ({ questions: initialQuestions, onBack }: { questions?: Question[], onBack: () => void }) => {
     const [step, setStep] = useState(0);
     const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
     const [showFeedback, setShowFeedback] = useState(false);
     
-    const defaultQuestions = [
-        { q: "What is the primary law governing heat transfer?", options: ["Newton's First Law", "Zeroth Law", "Second Law of Thermo", "Ohm's Law"], correct: 2 },
-        { q: "Which material has the highest thermal conductivity?", options: ["Wood", "Copper", "Air", "Plastic"], correct: 1 }
+    const defaultQuestions: Question[] = [
+        { id: "1", question: "What is the primary law governing heat transfer?", options: ["Newton's First Law", "Zeroth Law", "Second Law of Thermo", "Ohm's Law"], correctIndex: 2 },
+        { id: "2", question: "Which material has the highest thermal conductivity?", options: ["Wood", "Copper", "Air", "Plastic"], correctIndex: 1 }
     ];
 
-    const questions = initialQuestions || defaultQuestions;
+    const questions = (initialQuestions && initialQuestions.length > 0) ? initialQuestions : defaultQuestions;
     const currentQ = questions[step];
 
     const handleAnswer = (idx: number) => {
@@ -366,24 +367,26 @@ const QuizView = ({ questions: initialQuestions, onBack }: { questions?: any[], 
         }
     };
 
+    if (!currentQ) return <div className="p-8 text-center text-muted-foreground font-bold">Generating questions...</div>;
+
     return (
         <div className="flex-1 flex flex-col bg-background p-8">
             <div className="flex items-center gap-4 mb-8">
                 <Button variant="ghost" size="icon" onClick={onBack}><X className="w-4 h-4" /></Button>
                 <div>
-                    <h2 className="text-2xl font-bold">Module Quiz</h2>
-                    <p className="text-muted-foreground">Question {step + 1} of {questions.length}</p>
+                    <h2 className="text-2xl font-bold uppercase tracking-tight">Document Quiz</h2>
+                    <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Question {step + 1} of {questions.length}</p>
                 </div>
             </div>
             
             <div className="max-w-2xl mx-auto w-full space-y-8">
-                <div className="text-xl font-medium">{currentQ.q || currentQ.question}</div>
+                <div className="text-xl font-medium leading-relaxed">{currentQ.question}</div>
                 <div className="grid gap-4">
                     {(currentQ.options || []).map((opt: string, i: number) => (
                         <Button 
                             key={i} 
-                            variant={selectedOpt === i ? (i === currentQ.correct ? "default" : "destructive") : "outline"}
-                            className="justify-start h-14 px-6 text-lg transition-all" 
+                            variant={selectedOpt === i ? (i === currentQ.correctIndex ? "default" : "destructive") : "outline"}
+                            className="justify-start h-14 px-6 text-lg transition-all shadow-none border-border" 
                             onClick={() => !showFeedback && handleAnswer(i)}
                             disabled={showFeedback && selectedOpt !== i}
                         >
@@ -394,10 +397,13 @@ const QuizView = ({ questions: initialQuestions, onBack }: { questions?: any[], 
 
                 {showFeedback && (
                     <div className="pt-6 flex flex-col items-center gap-4">
-                        <p className={selectedOpt === currentQ.correct ? "text-green-500 font-bold" : "text-destructive font-bold"}>
-                            {selectedOpt === currentQ.correct ? "✓ Correct!" : "✗ Incorrect. The right answer was " + currentQ.options[currentQ.correct]}
+                        <p className={selectedOpt === currentQ.correctIndex ? "text-green-500 font-bold" : "text-destructive font-bold"}>
+                            {selectedOpt === currentQ.correctIndex ? "✓ Correct!" : "✗ Incorrect. The right answer was " + currentQ.options[currentQ.correctIndex]}
                         </p>
-                        <Button onClick={handleNext} className="w-full">
+                        {currentQ.explanation && (
+                            <p className="text-sm text-muted-foreground text-center italic max-w-lg">{currentQ.explanation}</p>
+                        )}
+                        <Button onClick={handleNext} className="w-full h-12 font-bold shadow-none">
                             {step < questions.length - 1 ? "Next Question" : "Finish Quiz"}
                         </Button>
                     </div>
@@ -416,10 +422,26 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   const [course, setCourse] = useState<Course | null>(null);
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
   const [test, setTest] = useState<any>(null);
+  const [realQuestions, setRealQuestions] = useState<Question[]>([]);
   const [aiAlertMessage, setAiAlertMessage] = useState<string>("");
   const { user, authorizedFetch } = useAuth();
+
+  const handleStartQuiz = async () => {
+    setActiveActiveView('quiz');
+    const currentDoc = topic?.pdfs?.find(p => p.url === pdfUrl || p.id === pdfUrl?.split('/').pop()?.replace('.pdf', ''));
+    if (currentDoc) {
+      try {
+        const qs = await getDocumentQuestions(currentDoc.id);
+        if (qs && qs.length > 0) {
+          setRealQuestions(qs);
+        }
+      } catch (err) {
+        console.error("Failed to fetch questions:", err);
+      }
+    }
+  };
   
-  // Prevent parent scrolling in focus mode
+  
   useEffect(() => {
     const main = document.querySelector('main');
     if (main) {
@@ -431,7 +453,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
     }
   }, []);
 
-  // Get query from URL
+  
   const searchParams = new URLSearchParams(window.location.search);
   const initialQuery = searchParams.get('q');
   const [hasStartedInitialQuery, setHasStartedInitialQuery] = useState(false);
@@ -439,7 +461,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
 
   useEffect(() => {
     if (initialQuery && !hasStartedInitialQuery && user) {
-      // Small delay to ensure chat is ready
+      
       const timer = setTimeout(() => {
         if (chatRef.current) {
           chatRef.current.sendMessage(initialQuery);
@@ -457,27 +479,28 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   const [attentionFeedback, setAttentionFeedback] = useState<string | null>(null);
 
   const handleScrollAlert = useCallback(async (sectionName: string, speed: number | string, sectionId?: string) => {
-    // Prevent multiple simultaneous checks
+    
     if (showAttentionOverlay) return;
 
     setAiAlertMessage(`Whoa! You're moving through "${sectionName}" pretty fast (about ${speed} words/sec). Did you miss something important? I'm generating a quick check for you...`);
     
     try {
-      // Find the content for this section to send to AI
-      const sectionContent = topic?.pdfs?.flatMap(p => p.sections || []).find(s => s.section_id === sectionId)?.content_text || sectionName;
       
-      const response = await api.generateAttentionCheck(sectionContent);
+      const currentDoc = topic?.pdfs?.find(p => p.url === pdfUrl || p.id === pdfUrl?.split('/').pop()?.replace('.pdf', ''));
+      const sectionContent = currentDoc?.sections?.find(s => s.section_id === sectionId)?.content_text || sectionName;
+      
+      const response = await api.generateAttentionCheck(sectionContent, currentDoc?.id, sectionId);
       if (response && response.check_question) {
         setAttentionCheck({
           question: response.check_question,
           expectedAnswer: response.expected_answer
         });
         setShowAttentionOverlay(true);
-        setAiAlertMessage(""); // Clear alert once quiz is ready
+        setAiAlertMessage(""); 
       }
     } catch (err) {
       console.error("Failed to generate attention check:", err);
-      // Fallback: just clear alert
+      
       setTimeout(() => setAiAlertMessage(""), 2000);
     }
   }, [topic, showAttentionOverlay]);
@@ -487,7 +510,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
-  // Heartbeat tracking
+  
   const visibleSecondsRef = useRef<number>(0);
   
   useEffect(() => {
@@ -496,7 +519,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
     const interval = setInterval(() => {
         visibleSecondsRef.current += 1;
         
-        // Every 5 seconds, send heartbeat
+        
         if (visibleSecondsRef.current % 5 === 0) {
             authorizedFetch('/api/progress/update', {
                 method: 'POST',
@@ -504,7 +527,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     user_id: user.id,
                     document_id: topic?.pdfs?.[0]?.id,
                     section_id: activeSectionId,
-                    scroll_percentage: 50, // Should be calculated
+                    scroll_percentage: 50, 
                     session_id: params?.courseId
                 })
             });
@@ -515,7 +538,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
   }, [activeView, activeSectionId, user, topic, params?.courseId, authorizedFetch]);
 
   useEffect(() => {
-    // Load PDF.js script
+    
     const script = document.createElement('script');
     script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
     script.async = true;
@@ -577,7 +600,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
       
       formData.append('user_id', user.id);
       
-      // Only append session_id if it's a valid UUID
+      
       const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
       if (course?.id && uuidRegex.test(course.id)) {
           formData.append('session_id', course.id);
@@ -591,7 +614,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
           'Authorization': `Bearer ${localStorage.getItem('access_token')}`,
           'Content-Type': 'multipart/form-data'
         },
-        timeout: 600000, // 10 minutes timeout for large files
+        timeout: 600000, 
         onUploadProgress: (progressEvent) => {
           if (progressEvent.total) {
             const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
@@ -600,7 +623,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
         }
       });
 
-      // Refresh data
+      
       getTopicData(params.courseId, params.stepId).then((data) => {
         setTopic(data.topic);
       });
@@ -620,7 +643,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
 
   const handleResourceClick = (res: any) => {
       setFileName(res.filename);
-      setPdfUrl(res.url); // We use pdfUrl as the generic content URL
+      setPdfUrl(res.url); 
       
       const type = res.source_type || (res.url.toLowerCase().endsWith('.pdf') ? 'pdf' : 'video');
       setActiveResourceType(type);
@@ -633,7 +656,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
     setIsVerifyingAttention(true);
     setAttentionFeedback(null);
     try {
-      // Use semantic verification
+      
       const result = await api.verifyFlashcard(attentionInput, attentionCheck.expectedAnswer);
       if (result.is_correct || result.accuracy_score > 0.7) {
         setAttentionFeedback("Correct! You can proceed.");
@@ -648,7 +671,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
       }
     } catch (err) {
       console.error("Verification error:", err);
-      // Fallback: simple inclusion check if AI fails
+      
       if (attentionInput.toLowerCase().includes(attentionCheck.expectedAnswer.toLowerCase().split(' ')[0])) {
         setShowAttentionOverlay(false);
       } else {
@@ -661,7 +684,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
 
   return (
     <div className="flex h-full overflow-hidden font-sans relative">
-        {/* Attention Check Overlay */}
+        {}
         <AnimatePresence>
             {showAttentionOverlay && attentionCheck && (
                 <motion.div 
@@ -717,7 +740,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
             )}
         </AnimatePresence>
 
-        {/* Mini Sidebar */}
+        {}
         <div className="w-14 flex-shrink-0 border-r border-border bg-card flex flex-col items-center py-4 space-y-4">
             <Button 
                 variant={activeView === 'focus' ? 'secondary' : 'ghost'} 
@@ -757,7 +780,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
             </Button>
         </div>
 
-        {/* Main Content */}
+        {}
         <div className="flex-1 flex overflow-hidden">
             <div className="flex-[7] border-r border-border overflow-hidden h-full flex flex-col">
                 {activeView === 'focus' && (
@@ -936,8 +959,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                 {activeView === 'notes' && (
                     <div className="flex-1 flex flex-col bg-background p-6">
                         <div className="flex items-center justify-between mb-6">
-                            <h2 className="heading-1 flex items-center gap-2"><PenTool className="text-primary w-5 h-5" /> Course Feed</h2>
-                            <Button size="sm" variant="outline" className="h-8 gap-2 text-xs"><Sparkles className="w-3.5 h-3.5" /> AI Summary</Button>
+                            <h2 className="heading-1 flex items-center gap-2"><PenTool className="text-primary w-5 h-5" /> Study Feed</h2>
                         </div>
                         
                         <div className="mb-6 p-4 bg-muted border border-border rounded-lg">
@@ -949,20 +971,11 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                         </div>
 
                         <ScrollArea className="flex-1 pr-2">
-                            <div className="space-y-4">
-                                <div className="p-4 rounded-lg border border-border bg-card space-y-3 shadow-none">
-                                    <div className="flex items-center justify-between">
-                                        <Badge variant="outline" className="text-[9px] uppercase tracking-tighter border-border">System Note</Badge>
-                                        <span className="text-[10px] text-muted-foreground font-bold">10m ago</span>
-                                    </div>
-                                    <div className="text-sm leading-relaxed outline-none" contentEditable>
-                                        Fundamental thermodynamics relies on 3 main laws.
-                                    </div>
-                                    <div className="flex gap-2">
-                                        <Button variant="ghost" size="sm" className="h-6 text-[9px] bg-muted">Edit</Button>
-                                        <Button variant="ghost" size="sm" className="h-6 text-[9px] text-primary hover:bg-muted">Ask AI</Button>
-                                    </div>
-                                </div>
+                            <div className="space-y-8">
+                                <NotesGenerator 
+                                    rawContent={""} 
+                                    documentId={topic?.pdfs?.find(p => p.url === pdfUrl || p.id === pdfUrl?.split('/').pop()?.replace('.pdf', ''))?.id} 
+                                />
                             </div>
                         </ScrollArea>
                     </div>
@@ -972,15 +985,15 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     <div className="flex-1 flex flex-col bg-background p-6">
                         <h2 className="heading-1 mb-6">Assessments</h2>
                         <div className="space-y-3">
-                            <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between cursor-pointer hover:border-primary/50 transition-colors shadow-none" onClick={() => setActiveActiveView('quiz')}>
+                            <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between cursor-pointer hover:border-primary/50 transition-colors shadow-none" onClick={handleStartQuiz}>
                                 <div className="flex items-center gap-4">
                                     <div className="w-10 h-10 rounded-md bg-muted border border-border flex items-center justify-center text-primary"><ClipboardCheck className="w-5 h-5" /></div>
                                     <div>
-                                        <p className="text-sm font-bold">Module Proficiency Test</p>
-                                        <p className="text-[10px] text-muted-foreground uppercase font-black">Course Assigned • 10 Questions</p>
+                                        <p className="text-sm font-bold">Document Proficiency Test</p>
+                                        <p className="text-[10px] text-muted-foreground uppercase font-black">AI Generated • {pdfUrl ? 'Ready' : 'Select a document'}</p>
                                     </div>
                                 </div>
-                                <Button size="sm" variant="outline" className="h-8">Start Now</Button>
+                                <Button size="sm" variant="outline" className="h-8 shadow-none" disabled={!pdfUrl}>Start Now</Button>
                             </div>
                             
                             <div className="pt-8">
@@ -997,10 +1010,10 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     </div>
                 )}
 
-                {activeView === 'quiz' && <QuizView questions={test?.questions} onBack={() => setActiveActiveView('tests')} />}
+                {activeView === 'quiz' && <QuizView questions={realQuestions} onBack={() => setActiveActiveView('tests')} />}
             </div>
 
-            {/* Right Pane: AI Assistant */}
+            {}
             <div className="flex-[3] flex flex-col overflow-hidden h-full bg-background border-l border-border">
                 <div className="bg-background px-4 py-3 flex items-center justify-between flex-shrink-0">
                     <div className="flex items-center gap-2">

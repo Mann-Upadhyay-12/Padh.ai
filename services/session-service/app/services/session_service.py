@@ -7,7 +7,7 @@ import logging
 
 from app.schemas.session import (
     SessionCreate, SessionUpdate, SessionResponse,
-    TeacherSessionCreate, StudentEnrollmentCreate, TeacherSessionDocumentAdd
+    CourseCohortCreate, StudentEnrollmentCreate, CourseCohortDocumentAdd
 )
 from app.messaging.publisher import message_publisher
 import random
@@ -15,27 +15,27 @@ import string
 
 logger = logging.getLogger(__name__)
 
-class TeacherSessionService:
+class CourseCohortService:
     
     @staticmethod
-    def _generate_session_code(length: int = 8) -> str:
+    def _generate_course_cohort_code(length: int = 8) -> str:
         return ''.join(random.choices(string.ascii_uppercase + string.digits, k=length))
 
     @staticmethod
-    async def create_teacher_session(
+    async def create_course_cohort(
         db: Prisma,
-        session_data: TeacherSessionCreate
+        session_data: CourseCohortCreate
     ):
-        """Create a new teacher session (batch)"""
+                                        
         
-        # Ensure unique session code
+                                          
         while True:
-            code = TeacherSessionService._generate_session_code()
-            existing = await db.teacher_sessions.find_unique(where={"session_code": code})
+            code = CourseCohortService._generate_course_cohort_code()
+            existing = await db.course_cohorts.find_unique(where={"course_cohort_code": code})
             if not existing:
                 break
         
-        new_session = await db.teacher_sessions.create(
+        new_course_cohort = await db.course_cohorts.create(
             data={
                 "teacher_id": str(session_data.teacher_id),
                 "college_id": str(session_data.college_id),
@@ -43,9 +43,9 @@ class TeacherSessionService:
                 "grade_id": str(session_data.grade_id) if session_data.grade_id else None,
                 "title": session_data.title,
                 "description": session_data.description,
-                "session_code": code,
-                "session_type": session_data.session_type,
-                "status": "active", # Default to active for now
+                "course_cohort_code": code,
+                "course_cohort_type": session_data.course_cohort_type,
+                "status": "active",                            
                 "max_students": session_data.max_students,
                 "is_public": session_data.is_public,
                 "visibility": session_data.visibility,
@@ -53,25 +53,25 @@ class TeacherSessionService:
             }
         )
         
-        # Initialize counts for response
-        new_session.student_count = 0
-        new_session.document_count = 0
+                                        
+        new_course_cohort.student_count = 0
+        new_course_cohort.document_count = 0
         
-        logger.info(f"Created teacher session {new_session.session_id} with code {new_session.session_code}")
-        return new_session
+        logger.info(f"Created course cohort {new_course_cohort.course_cohort_id} with code {new_course_cohort.course_cohort_code}")
+        return new_course_cohort
 
     @staticmethod
-    async def get_session_participants(db: Prisma, session_id: UUID):
-        """Get all participants in a session (teacher + students)"""
-        session = await db.teacher_sessions.find_unique(
-            where={"session_id": str(session_id)},
-            include={"student_enrollments": {"include": {"user": True}}}
+    async def get_cohort_participants(db: Prisma, course_cohort_id: UUID):
+                                                                          
+        course_cohort = await db.course_cohorts.find_unique(
+            where={"course_cohort_id": str(course_cohort_id)},
+            include={"course_cohort_enrollments": {"include": {"user": True}}}
         )
-        if not session:
-            raise HTTPException(status_code=404, detail="Session not found")
+        if not course_cohort:
+            raise HTTPException(status_code=404, detail="Course cohort not found")
         
-        # Get Teacher (Creator)
-        teacher = await db.user.find_unique(where={"user_id": session.teacher_id})
+                               
+        teacher = await db.user.find_unique(where={"user_id": course_cohort.teacher_id})
         
         participants = []
         if teacher:
@@ -80,11 +80,11 @@ class TeacherSessionService:
                 "first_name": teacher.first_name,
                 "last_name": teacher.last_name,
                 "email": teacher.email,
-                "role": "creator", # Original teacher is creator
+                "role": "creator",                              
                 "profile_picture_url": teacher.profile_picture_url
             })
         
-        for enrollment in session.student_enrollments:
+        for enrollment in course_cohort.course_cohort_enrollments:
             user = enrollment.user
             if user:
                 participants.append({
@@ -96,56 +96,56 @@ class TeacherSessionService:
                     "profile_picture_url": user.profile_picture_url
                 })
         
-        return {"session_id": session_id, "participants": participants}
+        return {"course_cohort_id": course_cohort_id, "participants": participants}
 
     @staticmethod
     async def enroll_student(
         db: Prisma,
         enroll_data: StudentEnrollmentCreate
     ):
-        """Enroll a student in a teacher session using code"""
+                                                            
         
-        # Find session by code
-        session = await db.teacher_sessions.find_unique(where={"session_code": enroll_data.session_code})
-        if not session:
-            raise HTTPException(status_code=404, detail="Session not found")
+                                    
+        course_cohort = await db.course_cohorts.find_unique(where={"course_cohort_code": enroll_data.course_cohort_code})
+        if not course_cohort:
+            raise HTTPException(status_code=404, detail="Course cohort not found")
         
-        if not session.allow_self_enroll:
-            raise HTTPException(status_code=403, detail="Self-enrollment not allowed for this session")
+        if not course_cohort.allow_self_enroll:
+            raise HTTPException(status_code=403, detail="Self-enrollment not allowed for this course cohort")
             
-        # Check if already enrolled
-        existing = await db.student_enrollments.find_first(
+                                   
+        existing = await db.course_cohort_enrollments.find_first(
             where={
                 "student_id": str(enroll_data.student_id),
-                "teacher_session_id": session.session_id
+                "course_cohort_id": course_cohort.course_cohort_id
             }
         )
         if existing:
             raise HTTPException(status_code=400, detail="Student already enrolled")
             
-        new_enrollment = await db.student_enrollments.create(
+        new_enrollment = await db.course_cohort_enrollments.create(
             data={
                 "student_id": str(enroll_data.student_id),
-                "teacher_session_id": session.session_id,
+                "course_cohort_id": course_cohort.course_cohort_id,
                 "status": "active"
             }
         )
         
-        logger.info(f"Student {enroll_data.student_id} enrolled in session {session.session_id}")
+        logger.info(f"Student {enroll_data.student_id} enrolled in course cohort {course_cohort.course_cohort_id}")
         return new_enrollment
 
     @staticmethod
-    async def add_document_to_teacher_session(
+    async def add_document_to_course_cohort(
         db: Prisma,
-        doc_data: TeacherSessionDocumentAdd
+        doc_data: CourseCohortDocumentAdd
     ) -> bool:
-        """Link a document to a teacher session"""
+                                                        
         
-        # Check if already exists
-        existing = await db.teacher_session_documents.find_unique(
+                                 
+        existing = await db.course_cohort_documents.find_unique(
             where={
-                "teacher_session_id_document_id": {
-                    "teacher_session_id": str(doc_data.session_id),
+                "course_cohort_id_document_id": {
+                    "course_cohort_id": str(doc_data.course_cohort_id),
                     "document_id": str(doc_data.document_id)
                 }
             }
@@ -154,53 +154,53 @@ class TeacherSessionService:
         if existing:
             return True
             
-        await db.teacher_session_documents.create(
+        await db.course_cohort_documents.create(
             data={
-                "teacher_session_id": str(doc_data.session_id),
+                "course_cohort_id": str(doc_data.course_cohort_id),
                 "document_id": str(doc_data.document_id),
                 "display_order": doc_data.display_order,
                 "is_mandatory": doc_data.is_mandatory
             }
         )
         
-        logger.info(f"Document {doc_data.document_id} added to teacher session {doc_data.session_id}")
+        logger.info(f"Document {doc_data.document_id} added to teacher course cohort {doc_data.course_cohort_id}")
         return True
 
     @staticmethod
-    async def get_teacher_sessions(db: Prisma, teacher_id: UUID):
-        sessions = await db.teacher_sessions.find_many(
+    async def get_course_cohorts(db: Prisma, teacher_id: UUID):
+        course_cohorts = await db.course_cohorts.find_many(
             where={"teacher_id": str(teacher_id)},
             include={
-                "student_enrollments": True,
+                "course_cohort_enrollments": True,
             }
         )
         
         result = []
-        for session in sessions:
-            session_dict = session.model_dump()
-            enrollments = session.student_enrollments or []
-            session_dict["student_count"] = len(enrollments)
+        for course_cohort in course_cohorts:
+            course_cohort_dict = course_cohort.model_dump()
+            enrollments = course_cohort.course_cohort_enrollments or []
+            course_cohort_dict["student_count"] = len(enrollments)
             
-            doc_count = await db.teacher_session_documents.count(
-                where={"teacher_session_id": session.session_id}
+            doc_count = await db.course_cohort_documents.count(
+                where={"course_cohort_id": course_cohort.course_cohort_id}
             )
-            session_dict["document_count"] = doc_count
+            course_cohort_dict["document_count"] = doc_count
             
-            if session_dict["student_count"] > 0:
-                avg_prog = sum([e.completion_pct for e in enrollments]) / session_dict["student_count"]
-                session_dict["average_progress"] = avg_prog
+            if course_cohort_dict["student_count"] > 0:
+                avg_prog = sum([e.completion_pct for e in enrollments]) / course_cohort_dict["student_count"]
+                course_cohort_dict["average_progress"] = avg_prog
             else:
-                session_dict["average_progress"] = 0
+                course_cohort_dict["average_progress"] = 0
                 
-            result.append(session_dict)
+            result.append(course_cohort_dict)
             
         return result
 
     @staticmethod
-    async def get_session_documents(db: Prisma, session_id: UUID):
-        """Get all documents linked to a teacher session"""
-        links = await db.teacher_session_documents.find_many(
-            where={"teacher_session_id": str(session_id)},
+    async def get_cohort_documents(db: Prisma, course_cohort_id: UUID):
+                                                                 
+        links = await db.course_cohort_documents.find_many(
+            where={"course_cohort_id": str(course_cohort_id)},
             order={"display_order": "asc"}
         )
         
@@ -212,14 +212,14 @@ class TeacherSessionService:
             where={"document_id": {"in": document_ids}}
         )
         
-        # Map them back to preserve order and add metadata from link
+                                                                    
         doc_map = {d.document_id: d for d in documents}
         
         result = []
         for link in links:
             if link.document_id in doc_map:
                 doc = doc_map[link.document_id]
-                # Combine doc data with link data
+                                                 
                 doc_dict = doc.model_dump()
                 doc_dict["display_order"] = link.display_order
                 doc_dict["is_mandatory"] = link.is_mandatory
@@ -228,18 +228,18 @@ class TeacherSessionService:
         return result
 
     @staticmethod
-    async def get_session_telemetrics(db: Prisma, session_id: UUID):
-        """Get telemetrics for a session (student progress per document)"""
+    async def get_cohort_telemetrics(db: Prisma, course_cohort_id: UUID):
+                                                                                 
         
-        # Get all enrollments
-        enrollments = await db.student_enrollments.find_many(
-            where={"teacher_session_id": str(session_id)},
+                             
+        enrollments = await db.course_cohort_enrollments.find_many(
+            where={"course_cohort_id": str(course_cohort_id)},
             include={"user": True}
         )
         
-        # Get all session documents
-        links = await db.teacher_session_documents.find_many(
-            where={"teacher_session_id": str(session_id)}
+                                         
+        links = await db.course_cohort_documents.find_many(
+            where={"course_cohort_id": str(course_cohort_id)}
         )
         document_ids = [l.document_id for l in links]
         
@@ -247,9 +247,9 @@ class TeacherSessionService:
             return {"students": [], "average_completion": 0}
             
         if not document_ids:
-            # If no documents, overall progress is 0 but we return student list
+                                                                               
             return {
-                "session_id": session_id,
+                "course_cohort_id": course_cohort_id,
                 "average_completion": 0,
                 "students": [{
                     "user_id": e.user.user_id,
@@ -261,7 +261,7 @@ class TeacherSessionService:
                 } for e in enrollments]
             }
             
-        # Get progress for all these students on all these documents
+                                                                    
         student_ids = [e.student_id for e in enrollments]
         
         progress_records = await db.reading_progress.find_many(
@@ -271,8 +271,8 @@ class TeacherSessionService:
             }
         )
         
-        # Organize progress by student
-        progress_map = {} # (user_id, document_id) -> completion_pct
+                                      
+        progress_map = {}                                           
         for pr in progress_records:
             progress_map[(pr.user_id, pr.document_id)] = float(pr.completion_percentage or 0)
             
@@ -305,10 +305,10 @@ class TeacherSessionService:
                 "document_progress": student_docs_progress
             })
             
-        avg_session_progress = total_completion / total_checks if total_checks > 0 else 0
+        avg_course_cohort_progress = total_completion / total_checks if total_checks > 0 else 0
         
-        # --- Presentation Mocks: Mastery & Alerts ---
-        # In a real system, these would be calculated from quiz scores and activity logs
+                                                      
+                                                                                        
         mastery_data = []
         if document_ids:
             concepts = ["Neural Networks", "Backpropagation", "Gradient Descent", "Activation Functions", "CNN Architecture"]
@@ -321,7 +321,7 @@ class TeacherSessionService:
         
         engagement_alerts = []
         if len(enrollments) > 0:
-            # Randomly flag 1-2 students as "At Risk" for the demo
+                                                                  
             at_risk_count = min(2, len(enrollments))
             for i in range(at_risk_count):
                 student = enrollments[i].user
@@ -333,8 +333,8 @@ class TeacherSessionService:
                 })
 
         return {
-            "session_id": session_id,
-            "average_completion": avg_session_progress,
+            "course_cohort_id": course_cohort_id,
+            "average_completion": avg_course_cohort_progress,
             "students": student_telemetrics,
             "mastery_data": mastery_data,
             "engagement_alerts": engagement_alerts
@@ -342,59 +342,57 @@ class TeacherSessionService:
 
     @staticmethod
     async def get_student_enrollments(db: Prisma, student_id: UUID):
-        enrollments = await db.student_enrollments.find_many(
+        enrollments = await db.course_cohort_enrollments.find_many(
             where={"student_id": str(student_id)},
-            include={"teacher_sessions": True}
+            include={"course_cohorts": True}
         )
-        # Flatten the result to return teacher sessions directly if needed, or adjust based on schema
-        # In introspected schema, it might be named differently. Let's return the sessions.
-        # Actually prisma client generation might name things differently.
-        return [e.teacher_sessions for e in enrollments if e.teacher_sessions]
+        return [e.course_cohorts for e in enrollments if e.course_cohorts]
 
-class SessionService:
+class LearningSessionService:
     
     @staticmethod
     async def create_session(
         db: Prisma,
         session_data: SessionCreate
     ):
-        """Create a new study session"""
+                                           
         
-        new_session = await db.study_sessions.create(
+        new_session = await db.learning_sessions.create(
             data={
                 "user_id": str(session_data.user_id),
-                "session_type": session_data.session_type,
+                "course_cohort_id": str(session_data.course_cohort_id) if session_data.course_cohort_id else None,
+                "learning_session_type": session_data.learning_session_type,
                 "is_public": session_data.is_public,
                 "start_time": datetime.utcnow()
             }
         )
         
-        # Publish event
+                       
         await message_publisher.publish_session_started({
-            'session_id': str(new_session.session_id),
+            'learning_session_id': str(new_session.learning_session_id),
             'user_id': str(new_session.user_id),
             'start_time': new_session.start_time.isoformat(),
-            'session_type': new_session.session_type
+            'learning_session_type': new_session.learning_session_type
         })
         
-        logger.info(f"Created session {new_session.session_id} for user {new_session.user_id}")
+        logger.info(f"Created learning session {new_session.learning_session_id} for user {new_session.user_id}")
         return new_session
     
     @staticmethod
     async def get_session(
         db: Prisma,
-        session_id: UUID
+        learning_session_id: UUID
     ):
-        """Get session by ID"""
-        return await db.study_sessions.find_unique(where={"session_id": str(session_id)})
+                                        
+        return await db.learning_sessions.find_unique(where={"learning_session_id": str(learning_session_id)})
     
     @staticmethod
     async def get_active_session(
         db: Prisma,
         user_id: UUID
     ):
-        """Get user's currently active session"""
-        return await db.study_sessions.find_first(
+                                                          
+        return await db.learning_sessions.find_first(
             where={
                 "user_id": str(user_id),
                 "end_time": None
@@ -405,36 +403,35 @@ class SessionService:
     @staticmethod
     async def update_session(
         db: Prisma,
-        session_id: UUID,
+        learning_session_id: UUID,
         updates: SessionUpdate
     ):
-        """Update session details"""
+                                             
         
         update_data = updates.model_dump(exclude_unset=True)
-        # Convert datetime objects to strings for Prisma if needed, but prisma-client-py usually handles them
         
-        return await db.study_sessions.update(
-            where={"session_id": str(session_id)},
+        return await db.learning_sessions.update(
+            where={"learning_session_id": str(learning_session_id)},
             data=update_data
         )
     
     @staticmethod
     async def end_session(
         db: Prisma,
-        session_id: UUID,
+        learning_session_id: UUID,
         focus_score: Optional[float] = None
     ):
-        """End a study session"""
+                                    
         
-        session = await SessionService.get_session(db, session_id)
+        session = await LearningSessionService.get_session(db, learning_session_id)
         if not session:
             return None
         
         end_time = datetime.utcnow()
         duration = int((end_time - session.start_time).total_seconds() / 60)
         
-        updated = await db.study_sessions.update(
-            where={"session_id": str(session_id)},
+        updated = await db.learning_sessions.update(
+            where={"learning_session_id": str(learning_session_id)},
             data={
                 "end_time": end_time,
                 "duration_minutes": duration,
@@ -442,22 +439,22 @@ class SessionService:
             }
         )
         
-        logger.info(f"Ended session {session_id}, duration: {duration} minutes")
+        logger.info(f"Ended learning session {learning_session_id}, duration: {duration} minutes")
         return updated
     
     @staticmethod
     async def add_document_to_session(
         db: Prisma,
-        session_id: UUID,
+        learning_session_id: UUID,
         document_id: UUID
     ) -> bool:
-        """Add a document to a session"""
+                                                  
         
-        # Check if already exists
-        existing = await db.session_documents.find_unique(
+                                 
+        existing = await db.learning_learning_session_documents.find_unique(
             where={
-                "session_id_document_id": {
-                    "session_id": str(session_id),
+                "learning_session_id_document_id": {
+                    "learning_session_id": str(learning_session_id),
                     "document_id": str(document_id)
                 }
             }
@@ -466,14 +463,14 @@ class SessionService:
         if existing:
             return True
         
-        await db.session_documents.create(
+        await db.learning_learning_session_documents.create(
             data={
-                "session_id": str(session_id),
+                "learning_session_id": str(learning_session_id),
                 "document_id": str(document_id)
             }
         )
         
-        logger.info(f"Added document {document_id} to session {session_id}")
+        logger.info(f"Added document {document_id} to learning session {learning_session_id}")
         return True
     
     @staticmethod
@@ -482,8 +479,8 @@ class SessionService:
         user_id: UUID,
         limit: int = 10
     ):
-        """Get user's recent sessions"""
-        return await db.study_sessions.find_many(
+                                                 
+        return await db.learning_sessions.find_many(
             where={"user_id": str(user_id)},
             order={"start_time": "desc"},
             take=limit
@@ -492,25 +489,25 @@ class SessionService:
     @staticmethod
     async def increment_notes_count(
         db: Prisma,
-        session_id: UUID
+        learning_session_id: UUID
     ):
-        """Increment notes created count"""
-        session = await db.study_sessions.find_unique(where={"session_id": str(session_id)})
+                                           
+        session = await db.learning_sessions.find_unique(where={"learning_session_id": str(learning_session_id)})
         if session:
-            await db.study_sessions.update(
-                where={"session_id": str(session_id)},
+            await db.learning_sessions.update(
+                where={"learning_session_id": str(learning_session_id)},
                 data={"notes_created_count": (session.notes_created_count or 0) + 1}
             )
     
     @staticmethod
     async def increment_questions_count(
         db: Prisma,
-        session_id: UUID
+        learning_session_id: UUID
     ):
-        """Increment questions asked count"""
-        session = await db.study_sessions.find_unique(where={"session_id": str(session_id)})
+                                             
+        session = await db.learning_sessions.find_unique(where={"learning_session_id": str(learning_session_id)})
         if session:
-            await db.study_sessions.update(
-                where={"session_id": str(session_id)},
+            await db.learning_sessions.update(
+                where={"learning_session_id": str(learning_session_id)},
                 data={"questions_asked_count": (session.questions_asked_count or 0) + 1}
             )

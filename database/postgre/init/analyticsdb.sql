@@ -2,6 +2,8 @@
 -- PostgreSQL database dump damn proud of these 3 
 --
 
+CREATE EXTENSION IF NOT EXISTS vector;
+
 
 -- Dumped from database version 18.2
 -- Dumped by pg_dump version 18.2
@@ -61,7 +63,7 @@ BEGIN
     -- Active in month 1
     SELECT COUNT(DISTINCT u.user_id) INTO v_active_m1
     FROM users u
-    JOIN study_sessions ss ON u.user_id = ss.user_id
+    JOIN learning_sessions ss ON u.user_id = ss.user_id
     WHERE u.created_at >= v_cohort_start
     AND u.created_at < v_cohort_end
     AND ss.start_time >= v_cohort_end
@@ -70,7 +72,7 @@ BEGIN
     -- Active in month 2
     SELECT COUNT(DISTINCT u.user_id) INTO v_active_m2
     FROM users u
-    JOIN study_sessions ss ON u.user_id = ss.user_id
+    JOIN learning_sessions ss ON u.user_id = ss.user_id
     WHERE u.created_at >= v_cohort_start
     AND u.created_at < v_cohort_end
     AND ss.start_time >= v_cohort_end + INTERVAL '1 month'
@@ -79,7 +81,7 @@ BEGIN
     -- Active in month 3
     SELECT COUNT(DISTINCT u.user_id) INTO v_active_m3
     FROM users u
-    JOIN study_sessions ss ON u.user_id = ss.user_id
+    JOIN learning_sessions ss ON u.user_id = ss.user_id
     WHERE u.created_at >= v_cohort_start
     AND u.created_at < v_cohort_end
     AND ss.start_time >= v_cohort_end + INTERVAL '2 months'
@@ -88,7 +90,7 @@ BEGIN
     -- Active in month 6
     SELECT COUNT(DISTINCT u.user_id) INTO v_active_m6
     FROM users u
-    JOIN study_sessions ss ON u.user_id = ss.user_id
+    JOIN learning_sessions ss ON u.user_id = ss.user_id
     WHERE u.created_at >= v_cohort_start
     AND u.created_at < v_cohort_end
     AND ss.start_time >= v_cohort_end + INTERVAL '5 months'
@@ -164,7 +166,7 @@ BEGIN
     
     -- Active users today
     SELECT COUNT(DISTINCT user_id) INTO v_active_today
-    FROM study_sessions
+    FROM learning_sessions
     WHERE DATE(start_time) = target_date;
     
     -- New users today
@@ -174,12 +176,12 @@ BEGIN
     
     -- Total sessions today
     SELECT COUNT(*) INTO v_total_sessions
-    FROM study_sessions
+    FROM learning_sessions
     WHERE DATE(start_time) = target_date;
     
     -- Average session duration
     SELECT AVG(duration_minutes) INTO v_avg_duration
-    FROM study_sessions
+    FROM learning_sessions
     WHERE DATE(start_time) = target_date
     AND duration_minutes IS NOT NULL;
     
@@ -213,7 +215,7 @@ BEGIN
                 ORDER BY start_time 
                 RANGE BETWEEN CURRENT ROW AND INTERVAL '1 hour' FOLLOWING
             ) as concurrent_count
-        FROM study_sessions
+        FROM learning_sessions
         WHERE DATE(start_time) = target_date
     ) counts;
     
@@ -605,7 +607,7 @@ ALTER FOREIGN TABLE public.documents OWNER TO postgres;
 
 CREATE FOREIGN TABLE public.generated_notes (
     note_id uuid NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid NOT NULL,
     user_id uuid,
     document_id uuid,
     section_id uuid,
@@ -624,8 +626,8 @@ OPTIONS (
 ALTER FOREIGN TABLE ONLY public.generated_notes ALTER COLUMN note_id OPTIONS (
     column_name 'note_id'
 );
-ALTER FOREIGN TABLE ONLY public.generated_notes ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.generated_notes ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
 );
 ALTER FOREIGN TABLE ONLY public.generated_notes ALTER COLUMN user_id OPTIONS (
     column_name 'user_id'
@@ -854,31 +856,31 @@ ALTER FOREIGN TABLE ONLY public.reading_progress ALTER COLUMN last_read_at OPTIO
 ALTER FOREIGN TABLE public.reading_progress OWNER TO postgres;
 
 --
--- Name: session_documents; Type: FOREIGN TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_documents; Type: FOREIGN TABLE; Schema: public; Owner: postgres
 --
 
-CREATE FOREIGN TABLE public.session_documents (
-    session_id uuid NOT NULL,
+CREATE FOREIGN TABLE public.learning_session_documents (
+    learning_session_id uuid NOT NULL,
     document_id uuid NOT NULL,
     added_at timestamp with time zone
 )
 SERVER app_db_server
 OPTIONS (
     schema_name 'public',
-    table_name 'session_documents'
+    table_name 'learning_session_documents'
 );
-ALTER FOREIGN TABLE ONLY public.session_documents ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.learning_session_documents ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
 );
-ALTER FOREIGN TABLE ONLY public.session_documents ALTER COLUMN document_id OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_documents ALTER COLUMN document_id OPTIONS (
     column_name 'document_id'
 );
-ALTER FOREIGN TABLE ONLY public.session_documents ALTER COLUMN added_at OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_documents ALTER COLUMN added_at OPTIONS (
     column_name 'added_at'
 );
 
 
-ALTER FOREIGN TABLE public.session_documents OWNER TO postgres;
+ALTER FOREIGN TABLE public.learning_session_documents OWNER TO postgres;
 
 --
 -- Name: subjects; Type: FOREIGN TABLE; Schema: public; Owner: postgres
@@ -954,12 +956,12 @@ CREATE MATERIALIZED VIEW public.mv_document_analytics AS
     count(DISTINCT b.user_id) AS unique_bookmarkers,
     count(DISTINCT rp.user_id) AS unique_readers,
     avg(rp.completion_percentage) AS avg_completion_rate,
-    count(DISTINCT sd.session_id) AS times_used_in_sessions
+    count(DISTINCT sd.learning_session_id) AS times_used_in_sessions
    FROM ((((public.documents d
      LEFT JOIN public.subjects s ON ((d.subject_id = s.subject_id)))
      LEFT JOIN public.bookmarks b ON ((d.document_id = b.document_id)))
      LEFT JOIN public.reading_progress rp ON ((d.document_id = rp.document_id)))
-     LEFT JOIN public.session_documents sd ON ((d.document_id = sd.document_id)))
+     LEFT JOIN public.learning_session_documents sd ON ((d.document_id = sd.document_id)))
   WHERE (d.deleted_at IS NULL)
   GROUP BY d.document_id, d.title, d.subject_id, s.name, d.grade_id, d.processing_status, d.is_public, d.quality_score, d.view_count, d.bookmark_count, d.download_count
   WITH NO DATA;
@@ -1051,7 +1053,9 @@ ALTER MATERIALIZED VIEW public.mv_popular_documents OWNER TO postgres;
 
 CREATE FOREIGN TABLE public.questions (
     question_id uuid NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid,
+    document_id uuid,
+    course_cohort_id uuid,
     session_knowledge_unit_id uuid,
     question_text text NOT NULL,
     question_type character varying(50) NOT NULL,
@@ -1073,8 +1077,14 @@ OPTIONS (
 ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN question_id OPTIONS (
     column_name 'question_id'
 );
-ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
+);
+ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN document_id OPTIONS (
+    column_name 'document_id'
+);
+ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN course_cohort_id OPTIONS (
+    column_name 'course_cohort_id'
 );
 ALTER FOREIGN TABLE ONLY public.questions ALTER COLUMN session_knowledge_unit_id OPTIONS (
     column_name 'session_knowledge_unit_id'
@@ -1146,7 +1156,8 @@ ALTER FOREIGN TABLE public.quiz_attempt_questions OWNER TO postgres;
 CREATE FOREIGN TABLE public.quiz_attempts (
     attempt_id uuid NOT NULL,
     user_id uuid NOT NULL,
-    session_id uuid,
+    learning_session_id uuid,
+    course_cohort_id uuid,
     quiz_type character varying(50),
     start_time timestamp with time zone,
     end_time timestamp with time zone,
@@ -1164,8 +1175,11 @@ ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN attempt_id OPTIONS (
 ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN user_id OPTIONS (
     column_name 'user_id'
 );
-ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
+);
+ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN course_cohort_id OPTIONS (
+    column_name 'course_cohort_id'
 );
 ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN quiz_type OPTIONS (
     column_name 'quiz_type'
@@ -1187,47 +1201,47 @@ ALTER FOREIGN TABLE ONLY public.quiz_attempts ALTER COLUMN created_at OPTIONS (
 ALTER FOREIGN TABLE public.quiz_attempts OWNER TO postgres;
 
 --
--- Name: session_knowledge_units; Type: FOREIGN TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_knowledge_units; Type: FOREIGN TABLE; Schema: public; Owner: postgres
 --
 
-CREATE FOREIGN TABLE public.session_knowledge_units (
+CREATE FOREIGN TABLE public.learning_session_knowledge_units (
     sku_id uuid NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid NOT NULL,
     source_type character varying(30) NOT NULL,
     source_ref_id uuid,
     content_text text NOT NULL,
-    embedding_json jsonb,
+    embedding vector(1536),
     created_at timestamp with time zone
 )
 SERVER app_db_server
 OPTIONS (
     schema_name 'public',
-    table_name 'session_knowledge_units'
+    table_name 'learning_session_knowledge_units'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN sku_id OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN sku_id OPTIONS (
     column_name 'sku_id'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN source_type OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN source_type OPTIONS (
     column_name 'source_type'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN source_ref_id OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN source_ref_id OPTIONS (
     column_name 'source_ref_id'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN content_text OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN content_text OPTIONS (
     column_name 'content_text'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN embedding_json OPTIONS (
-    column_name 'embedding_json'
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN embedding OPTIONS (
+    column_name 'embedding'
 );
-ALTER FOREIGN TABLE ONLY public.session_knowledge_units ALTER COLUMN created_at OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_session_knowledge_units ALTER COLUMN created_at OPTIONS (
     column_name 'created_at'
 );
 
 
-ALTER FOREIGN TABLE public.session_knowledge_units OWNER TO postgres;
+ALTER FOREIGN TABLE public.learning_session_knowledge_units OWNER TO postgres;
 
 --
 -- Name: user_answers; Type: FOREIGN TABLE; Schema: public; Owner: postgres
@@ -1290,7 +1304,7 @@ CREATE MATERIALIZED VIEW public.mv_quiz_performance_by_section AS
         END))::numeric / (NULLIF(count(ua.answer_id), 0))::numeric) * (100)::numeric) AS accuracy_rate,
     avg(ua.time_taken_seconds) AS avg_time_per_question
    FROM (((((public.document_sections ds
-     JOIN public.session_knowledge_units sku ON ((sku.source_ref_id = ds.section_id)))
+     JOIN public.learning_session_knowledge_units sku ON ((sku.source_ref_id = ds.section_id)))
      JOIN public.questions q ON ((q.session_knowledge_unit_id = sku.sku_id)))
      JOIN public.quiz_attempt_questions qaq ON ((q.question_id = qaq.question_id)))
      JOIN public.quiz_attempts qa ON ((qaq.attempt_id = qa.attempt_id)))
@@ -1302,16 +1316,17 @@ CREATE MATERIALIZED VIEW public.mv_quiz_performance_by_section AS
 ALTER MATERIALIZED VIEW public.mv_quiz_performance_by_section OWNER TO postgres;
 
 --
--- Name: study_sessions; Type: FOREIGN TABLE; Schema: public; Owner: postgres
+-- Name: learning_sessions; Type: FOREIGN TABLE; Schema: public; Owner: postgres
 --
 
-CREATE FOREIGN TABLE public.study_sessions (
-    session_id uuid NOT NULL,
+CREATE FOREIGN TABLE public.learning_sessions (
+    learning_session_id uuid NOT NULL,
     user_id uuid,
+    course_cohort_id uuid,
     start_time timestamp with time zone NOT NULL,
     end_time timestamp with time zone,
     duration_minutes integer,
-    session_type character varying(50),
+    learning_session_type character varying(50),
     is_public boolean,
     is_system_generated boolean,
     focus_score numeric(3,2),
@@ -1322,47 +1337,54 @@ CREATE FOREIGN TABLE public.study_sessions (
 SERVER app_db_server
 OPTIONS (
     schema_name 'public',
-    table_name 'study_sessions'
+    table_name 'learning_sessions'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN session_id OPTIONS (
-    column_name 'session_id'
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN learning_session_id OPTIONS (
+    column_name 'learning_session_id'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN user_id OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN user_id OPTIONS (
     column_name 'user_id'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN start_time OPTIONS (
+
+
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN course_cohort_id OPTIONS (
+    column_name 'course_cohort_id'
+);
+
+
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN start_time OPTIONS (
     column_name 'start_time'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN end_time OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN end_time OPTIONS (
     column_name 'end_time'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN duration_minutes OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN duration_minutes OPTIONS (
     column_name 'duration_minutes'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN session_type OPTIONS (
-    column_name 'session_type'
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN learning_session_type OPTIONS (
+    column_name 'learning_session_type'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN is_public OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN is_public OPTIONS (
     column_name 'is_public'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN is_system_generated OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN is_system_generated OPTIONS (
     column_name 'is_system_generated'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN focus_score OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN focus_score OPTIONS (
     column_name 'focus_score'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN notes_created_count OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN notes_created_count OPTIONS (
     column_name 'notes_created_count'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN questions_asked_count OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN questions_asked_count OPTIONS (
     column_name 'questions_asked_count'
 );
-ALTER FOREIGN TABLE ONLY public.study_sessions ALTER COLUMN created_at OPTIONS (
+ALTER FOREIGN TABLE ONLY public.learning_sessions ALTER COLUMN created_at OPTIONS (
     column_name 'created_at'
 );
 
 
-ALTER FOREIGN TABLE public.study_sessions OWNER TO postgres;
+ALTER FOREIGN TABLE public.learning_sessions OWNER TO postgres;
 
 --
 -- Name: user_stats; Type: FOREIGN TABLE; Schema: public; Owner: postgres
@@ -1436,13 +1458,13 @@ CREATE MATERIALIZED VIEW public.mv_user_engagement AS
     us.total_study_time_minutes,
     us.current_streak_days,
     us.longest_streak_days,
-    count(DISTINCT ss.session_id) AS total_sessions,
+    count(DISTINCT ss.learning_session_id) AS total_sessions,
     count(DISTINCT qa.attempt_id) AS total_quizzes,
     avg(qa.score_percentage) AS avg_quiz_score,
     count(DISTINCT gn.note_id) AS total_notes
    FROM ((((public.users u
      LEFT JOIN public.user_stats us ON ((u.user_id = us.user_id)))
-     LEFT JOIN public.study_sessions ss ON ((u.user_id = ss.user_id)))
+     LEFT JOIN public.learning_sessions ss ON ((u.user_id = ss.user_id)))
      LEFT JOIN public.quiz_attempts qa ON ((u.user_id = qa.user_id)))
      LEFT JOIN public.generated_notes gn ON ((u.user_id = gn.user_id)))
   WHERE (u.deleted_at IS NULL)
@@ -1459,12 +1481,12 @@ ALTER MATERIALIZED VIEW public.mv_user_engagement OWNER TO postgres;
 CREATE MATERIALIZED VIEW public.mv_user_engagement_daily AS
  SELECT user_id,
     date(created_at) AS activity_date,
-    count(DISTINCT session_id) AS session_count,
+    count(DISTINCT learning_session_id) AS session_count,
     sum(duration_minutes) AS total_study_minutes,
     avg(focus_score) AS avg_focus_score,
     sum(notes_created_count) AS notes_created,
     sum(questions_asked_count) AS questions_asked
-   FROM public.study_sessions
+   FROM public.learning_sessions
   WHERE (user_id IS NOT NULL)
   GROUP BY user_id, (date(created_at))
   WITH NO DATA;
@@ -1568,7 +1590,7 @@ CREATE MATERIALIZED VIEW public.mv_user_learning_journey AS
     us.current_streak_days,
     us.longest_streak_days,
     us.topics_mastered_count,
-    count(DISTINCT ss.session_id) AS total_sessions,
+    count(DISTINCT ss.learning_session_id) AS total_sessions,
     count(DISTINCT gn.note_id) AS total_notes,
     count(DISTINCT b.bookmark_id) AS total_bookmarks,
     count(DISTINCT tm.section_id) AS sections_with_mastery,
@@ -1576,7 +1598,7 @@ CREATE MATERIALIZED VIEW public.mv_user_learning_journey AS
     count(DISTINCT ua_achievements.achievement_id) AS achievements_earned
    FROM ((((((public.users u
      LEFT JOIN public.user_stats us ON ((u.user_id = us.user_id)))
-     LEFT JOIN public.study_sessions ss ON ((u.user_id = ss.user_id)))
+     LEFT JOIN public.learning_sessions ss ON ((u.user_id = ss.user_id)))
      LEFT JOIN public.generated_notes gn ON ((u.user_id = gn.user_id)))
      LEFT JOIN public.bookmarks b ON ((u.user_id = b.user_id)))
      LEFT JOIN public.topic_mastery tm ON (((u.user_id = tm.user_id) AND (tm.mastery_level >= 70))))
@@ -1599,7 +1621,7 @@ CREATE VIEW public.v_active_users AS
     max(ss.start_time) AS last_activity,
     count(DISTINCT date(ss.start_time)) AS active_days_last_30
    FROM (public.users u
-     JOIN public.study_sessions ss ON ((u.user_id = ss.user_id)))
+     JOIN public.learning_sessions ss ON ((u.user_id = ss.user_id)))
   WHERE ((ss.start_time >= (CURRENT_DATE - '30 days'::interval)) AND (u.deleted_at IS NULL))
   GROUP BY u.user_id, u.email, u.subscription_tier;
 
@@ -1717,7 +1739,7 @@ CREATE VIEW public.v_study_patterns AS
     count(*) AS session_count,
     avg(duration_minutes) AS avg_duration,
     avg(focus_score) AS avg_focus
-   FROM public.study_sessions
+   FROM public.learning_sessions
   WHERE ((start_time >= (CURRENT_DATE - '90 days'::interval)) AND (user_id IS NOT NULL))
   GROUP BY user_id, (EXTRACT(hour FROM start_time));
 

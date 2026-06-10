@@ -10,8 +10,8 @@ VALUES (
 ) ON CONFLICT (id) DO UPDATE 
 SET name = EXCLUDED.name, description = EXCLUDED.description;
 
--- Seed Master session in Session Service
-INSERT INTO teacher_sessions (session_id, teacher_id, title, description, session_code, session_type, status, college_id)
+-- Seed Master batch in Session Service
+INSERT INTO batches (batch_id, teacher_id, title, description, batch_code, course_cohort_type, status, college_id)
 VALUES (
     'c12ce55d-ac6e-47c4-9b97-0ce34a34a050',
     '00000000-0000-0000-0000-000000000000',
@@ -22,7 +22,7 @@ VALUES (
     'active',
     '00000000-0000-0000-0000-000000000000'
 )
-ON CONFLICT (session_id) DO UPDATE 
+ON CONFLICT (batch_id) DO UPDATE 
 SET title = EXCLUDED.title, description = EXCLUDED.description;
 
 -- Add a Topic
@@ -46,7 +46,7 @@ VALUES (
 ) ON CONFLICT (id) DO NOTHING;
 
 -- Enroll the stub user
-INSERT INTO student_enrollments (enrollment_id, student_id, teacher_session_id, status)
+INSERT INTO batch_enrollments (enrollment_id, student_id, batch_id, status)
 VALUES (
     gen_random_uuid(),
     '00000000-0000-0000-0000-000000000000',

@@ -1,14 +1,400 @@
 version: '3.8'
 
 services:
-  backend:
-    build: ./backend
-    container_name: unpadh-backend
-    # Use host networking so the container can reach localhost:11434 (Ollama) effortlessly on Linux
-    network_mode: "host"
+  nginx:
+    image: nginx:alpine
+    container_name: padhai_nginx
+    ports:
+      - "3000:80"
     volumes:
-      # Mount the codebase so live reloading (uvicorn --reload) works
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - frontend
+      - api_gateway
+    networks:
+      - padhai_network
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: padhai_frontend
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - VITE_API_URL=http://localhost:5000
+      - VITE_WS_URL=http://localhost:8005
+    networks:
+      - padhai_network
+    command: npm run dev -- --host 0.0.0.0
+    restart: on-failure
+
+  api_gateway:
+    build:
+      context: ./api-gateway
+      dockerfile: Dockerfile
+    container_name: padhai_api_gateway
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./api-gateway:/app
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - SECRET_KEY=your_super_secret_jwt_key_change_in_production
+      - ALGORITHM=HS256
+      - AUTH_SERVICE_URL=http://auth_service:8004
+      - NOTIFICATION_SERVICE_URL=http://notification_service:8005
+      - ANALYTICS_SERVICE_URL=http://analytics_service:8006
+      - DOCUMENT_PROCESSING_SERVICE_URL=http://document_processing_service:8007
+      - EVENT_BUS_SERVICE_URL=http://event_bus_service:8008
+      - MAIL_SERVICE_URL=http://mail_service:8009
+      - PDF_HOSTING_SERVICE_URL=http://pdf_hosting_service:8010
+      - QUESTION_SERVICE_URL=http://question_service:8011
+      - READING_PROGRESS_SERVICE_URL=http://reading_progress_service:8012
+      - SESSION_SERVICE_URL=http://session_service:8013
+      - BACKEND_SERVICE_URL=http://backend:8000
+    networks:
+      - padhai_network
+    depends_on:
+      auth_service:
+        condition: service_healthy
+    command: npm run dev
+    restart: on-failure
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: padhai_backend
+    ports:
+      - "8000:8000"
+    volumes:
       - ./backend:/app
     environment:
-      # Inherit all standard environment variables, but specifically enforce Ollama
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
       - PRIMARY_PROVIDER=ollama
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+    networks:
+      - padhai_network
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: on-failure
+
+  auth_service:
+    build:
+      context: ./services/auth-service
+      dockerfile: Dockerfile
+    container_name: padhai_auth_service
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./services/auth-service:/app
+    environment:
+      - PORT=8004
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=your_super_secret_jwt_key_change_in_production
+      - ALGORITHM=HS256
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+    networks:
+      - padhai_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "prisma generate --schema prisma/schema.prisma && uvicorn app.main:app --host 0.0.0.0 --port 8004 --reload"
+    restart: on-failure
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8004/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  notification_service:
+    build:
+      context: ./services/notification-service
+      dockerfile: Dockerfile
+    container_name: padhai_notification_service
+    ports:
+      - "8005:8005"
+    environment:
+      - PORT=8005
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - padhai_network
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  analytics_service:
+    build:
+      context: ./services/analytics-service
+      dockerfile: Dockerfile
+    container_name: padhai_analytics_service
+    ports:
+      - "8006:8006"
+    environment:
+      - PORT=8006
+      - DATABASE_URL=postgresql+asyncpg://postgres:root@postgres:5432/padhai_analytics_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - padhai_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8006 --reload
+    restart: on-failure
+
+  document_processing_service:
+    build:
+      context: ./services/document-processing-service
+      dockerfile: Dockerfile
+    container_name: padhai_document_processing_service
+    ports:
+      - "8007:8007"
+    volumes:
+      - ./services/document-processing-service:/app
+      - pdf_storage:/app/storage/documents
+    environment:
+      - PORT=8007
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_URL=redis://redis:6379/3
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    networks:
+      - padhai_network
+    command: sh -c "prisma generate --schema prisma/schema.prisma && uvicorn app.main:app --host 0.0.0.0 --port 8007 --reload"
+    restart: on-failure
+
+  document_worker:
+    build:
+      context: ./services/document-processing-service
+      dockerfile: Dockerfile.worker
+    container_name: padhai_document_worker
+    volumes:
+      - ./services/document-processing-service:/app
+      - pdf_storage:/app/storage/documents
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - padhai_network
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    command: sh -c "prisma generate --schema prisma/schema.prisma && celery -A celery_app worker --loglevel=info --concurrency=4"
+    restart: on-failure
+
+  event_bus_service:
+    build:
+      context: ./services/event-bus-service
+      dockerfile: Dockerfile
+    container_name: padhai_event_bus_service
+    ports:
+      - "8008:8008"
+    environment:
+      - PORT=8008
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - padhai_network
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8008 --reload
+    restart: on-failure
+
+  mail_service:
+    build:
+      context: ./services/mail-service
+      dockerfile: Dockerfile
+    container_name: padhai_mail_service
+    ports:
+      - "8009:8009"
+    environment:
+      - PORT=8009
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+    networks:
+      - padhai_network
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8009 --reload
+    restart: on-failure
+
+  pdf_hosting_service:
+    build:
+      context: ./services/pdf-hosting-service
+      dockerfile: Dockerfile
+    container_name: padhai_pdf_hosting_service
+    ports:
+      - "8010:8010"
+    volumes:
+      - pdf_storage:/app/pdfs
+    environment:
+      - PORT=8010
+      - PDF_DIR=/app/pdfs
+      - REDIS_HOST=redis
+      - REDIS_URL=redis://redis:6379/0
+    networks:
+      - padhai_network
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: on-failure
+
+  question_service:
+    build:
+      context: ./services/question-service
+      dockerfile: Dockerfile
+    container_name: padhai_question_service
+    ports:
+      - "8011:8011"
+    volumes:
+      - ./services/question-service:/app
+    environment:
+      - PORT=8011
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/2
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - AI_ORCHESTRATION_SERVICE_URL=http://backend:8000
+    networks:
+      - padhai_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "prisma generate --schema prisma/schema.prisma && uvicorn app.main:app --host 0.0.0.0 --port 8011 --reload"
+    restart: on-failure
+
+  reading_progress_service:
+    build:
+      context: ./services/reading-progress-service
+      dockerfile: Dockerfile
+    container_name: padhai_reading_progress_service
+    ports:
+      - "8012:8012"
+    volumes:
+      - ./services/reading-progress-service:/app
+    environment:
+      - PORT=8012
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/1
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - SESSION_SERVICE_URL=http://session_service:8013
+    networks:
+      - padhai_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: sh -c "prisma generate --schema prisma/schema.prisma && uvicorn app.main:app --host 0.0.0.0 --port 8012 --reload"
+    restart: on-failure
+
+  session_service:
+    build:
+      context: ./services/session-service
+      dockerfile: Dockerfile
+    container_name: padhai_session_service
+    ports:
+      - "8013:8013"
+    environment:
+      - PORT=8013
+      - DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_app_db
+      - EVENTS_DATABASE_URL=postgresql://postgres:root@postgres:5432/padhai_events_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_URL=redis://redis:6379/0
+      - RABBITMQ_URL=amqp://guest:guest@rabbitmq:5672/
+      - READING_PROGRESS_SERVICE_URL=http://reading_progress_service:8012
+      - QUESTION_SERVICE_URL=http://question_service:8011
+    networks:
+      - padhai_network
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: sh -c "prisma generate --schema prisma/schema.prisma && uvicorn app.main:app --host 0.0.0.0 --port 8013 --reload"
+    restart: on-failure
+
+  postgres:
+    image: postgres:17-alpine
+    container_name: padhai_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: root
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./database/postgre/init:/docker-entrypoint-initdb.d
+      - padhai_postgres_data:/var/lib/postgresql/data
+    networks:
+      - padhai_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: padhai_redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    networks:
+      - padhai_network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: padhai_rabbitmq
+    restart: unless-stopped
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks:
+      - padhai_network
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+networks:
+  padhai_network:
+    driver: bridge
+
+volumes:
+  padhai_postgres_data:
+  pdf_storage:

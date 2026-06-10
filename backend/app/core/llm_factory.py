@@ -5,9 +5,9 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.language_models.chat_models import BaseChatModel
 
 def get_llm(model_provider: str = None, structured_output_schema = None, temperature: float = 0.0) -> BaseChatModel:
-    """
-    Returns an LLM instance based on the `.env` PRIMARY_PROVIDER or the explicit override.
-    """
+\
+\
+       
     provider = model_provider or settings.PRIMARY_PROVIDER
     
     if provider.lower() == "openai":

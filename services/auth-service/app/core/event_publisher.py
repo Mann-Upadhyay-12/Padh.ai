@@ -27,7 +27,7 @@ class EventPublisher:
                         raise
                     logger.warning(f"Connection to RabbitMQ failed (attempt {retries}/{max_retries}): {e}. Retrying in {retry_delay}s...")
                     await asyncio.sleep(retry_delay)
-                    retry_delay *= 1.5 # Exponential backoff
+                    retry_delay *= 1.5                      
 
     async def disconnect(self):
         if self.connection:

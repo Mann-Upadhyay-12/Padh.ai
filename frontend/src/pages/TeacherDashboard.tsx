@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { createTeacherSession, getTeacherSessions, type TeacherSession } from "@/lib/data";
+import { createCourseCohort, getCourseCohorts, type CourseCohort } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,19 +15,19 @@ export default function TeacherDashboard() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
-  const [sessions, setSessions] = useState<TeacherSession[]>([]);
+  const [cohorts, setCohorts] = useState<CourseCohort[]>([]);
   const [loading, setLoading] = useState(true);
-  const [newSession, setNewSession] = useState({ title: "", description: "", is_public: false });
+  const [newCohort, setNewCohort] = useState({ title: "", description: "", is_public: false });
 
   const isTeacher = user?.role === "teacher" || user?.role === "faculty";
   const dashboardTitle = "Teacher Dashboard";
   const createTitle = "Create New Course";
-  const sessionLabel = "Course Title";
+  const cohortLabel = "Course Title";
 
   useEffect(() => {
     if (user?.id) {
-      getTeacherSessions(user.id).then(data => {
-        setSessions(data);
+      getCourseCohorts(user.id).then(data => {
+        setCohorts(data);
         setLoading(false);
       });
     }
@@ -38,15 +38,15 @@ export default function TeacherDashboard() {
     if (!user) return;
     
     try {
-      const session = await createTeacherSession({
-        ...newSession,
+      const cohort = await createCourseCohort({
+        ...newCohort,
         teacher_id: user.id,
-        college_id: (user as any).college_id || "00000000-0000-0000-0000-000000000000", // Placeholder
-        session_type: user.role === "student" ? "restricted" : "progressive"
+        college_id: (user as any).college_id || "00000000-0000-0000-0000-000000000000", 
+        course_cohort_type: user.role === "student" ? "restricted" : "progressive"
       });
-      setSessions([session, ...sessions]);
-      setNewSession({ title: "", description: "", is_public: false });
-      toast({ title: "Created", description: `Code: ${session.session_code}` });
+      setCohorts([cohort, ...cohorts]);
+      setNewCohort({ title: "", description: "", is_public: false });
+      toast({ title: "Created", description: `Code: ${cohort.course_cohort_code}` });
     } catch (error) {
       toast({ title: "Error", description: "Failed to create", variant: "destructive" });
     }
@@ -70,13 +70,13 @@ export default function TeacherDashboard() {
           <div className="flex gap-4">
             <div className="text-right border-r pr-4 border-border/40">
               <div className="text-[10px] uppercase font-bold text-muted-foreground">Total Enrolled</div>
-              <div className="text-2xl font-bold">{sessions.reduce((acc, s) => acc + (s.student_count || 0), 0)}</div>
+              <div className="text-2xl font-bold">{cohorts.reduce((acc, s) => acc + (s.student_count || 0), 0)}</div>
             </div>
             <div className="text-right">
               <div className="text-[10px] uppercase font-bold text-muted-foreground">Avg. Completion</div>
               <div className="text-2xl font-bold text-primary">
-                {sessions.length > 0 
-                  ? Math.round(sessions.reduce((acc, s: any) => acc + (s.average_progress || 0), 0) / sessions.length) 
+                {cohorts.length > 0 
+                  ? Math.round(cohorts.reduce((acc, s: any) => acc + (s.average_progress || 0), 0) / cohorts.length) 
                   : 0}%
               </div>
             </div>
@@ -94,11 +94,11 @@ export default function TeacherDashboard() {
           <form onSubmit={handleCreateSession}>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="title">{sessionLabel}</Label>
+                <Label htmlFor="title">{cohortLabel}</Label>
                 <Input 
                   id="title" 
-                  value={newSession.title} 
-                  onChange={(e) => setNewSession({...newSession, title: e.target.value})} 
+                  value={newCohort.title} 
+                  onChange={(e) => setNewCohort({...newCohort, title: e.target.value})} 
                   placeholder="e.g. Physics 101"
                   required 
                   className="bg-background border-border"
@@ -108,8 +108,8 @@ export default function TeacherDashboard() {
                 <Label htmlFor="description">Description</Label>
                 <Input 
                   id="description" 
-                  value={newSession.description} 
-                  onChange={(e) => setNewSession({...newSession, description: e.target.value})} 
+                  value={newCohort.description} 
+                  onChange={(e) => setNewCohort({...newCohort, description: e.target.value})} 
                   placeholder="Optional details..."
                   className="bg-background border-border"
                 />
@@ -118,7 +118,7 @@ export default function TeacherDashboard() {
                 <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Visibility</Label>
                 <RadioGroup 
                   defaultValue="private" 
-                  onValueChange={(val) => setNewSession({...newSession, is_public: val === "public"})}
+                  onValueChange={(val) => setNewCohort({...newCohort, is_public: val === "public"})}
                   className="flex gap-4"
                 >
                   <div className="flex items-center space-x-2">
@@ -153,41 +153,41 @@ export default function TeacherDashboard() {
           </div>
           {loading ? (
             <p>Loading courses...</p>
-          ) : sessions.length === 0 ? (
+          ) : cohorts.length === 0 ? (
             <div className="text-center py-20 border-2 border-dashed rounded-xl bg-muted/20">
               <p className="text-muted-foreground italic">No courses created yet. Start by creating one on the left.</p>
             </div>
           ) : (
             <div className="grid gap-4">
-              {sessions.map((session: any) => (
-                <Card key={session.session_id} className="hover:shadow-md transition-shadow group">
+              {cohorts.map((cohort: any) => (
+                <Card key={cohort.course_cohort_id} className="hover:shadow-md transition-shadow group">
                   <CardHeader className="pb-2">
                     <div className="flex justify-between items-start">
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <CardTitle className="text-xl group-hover:text-primary transition-colors cursor-pointer" onClick={() => navigate(`/teacher/sessions/${session.session_id}`)}>{session.title}</CardTitle>
-                          {session.is_public ? (
+                          <CardTitle className="text-xl group-hover:text-primary transition-colors cursor-pointer" onClick={() => navigate(`/course/cohorts/${cohort.course_cohort_id}`)}>{cohort.title}</CardTitle>
+                          {cohort.is_public ? (
                             <Globe className="w-3.5 h-3.5 text-muted-foreground" />
                           ) : (
                             <Lock className="w-3.5 h-3.5 text-muted-foreground" />
                           )}
-                          <div className="bg-primary/10 text-primary text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">{session.session_type}</div>
+                          <div className="bg-primary/10 text-primary text-[9px] font-bold px-1.5 py-0.5 rounded uppercase">{cohort.course_cohort_type}</div>
                         </div>
-                        <CardDescription className="line-clamp-1">{session.description || "No description provided."}</CardDescription>
+                        <CardDescription className="line-clamp-1">{cohort.description || "No description provided."}</CardDescription>
                       </div>
                       <div className="flex items-center gap-3">
                         <div 
                           className="bg-muted text-foreground px-3 py-1.5 rounded-md font-mono text-xs font-bold flex items-center gap-2 cursor-pointer hover:bg-muted/80 transition-colors border border-border"
-                          onClick={() => copyCode(session.session_code)}
+                          onClick={() => copyCode(cohort.course_cohort_code)}
                           title="Click to copy code"
                         >
-                          {session.session_code}
+                          {cohort.course_cohort_code}
                           <Copy className="w-3 h-3 text-muted-foreground" />
                         </div>
                         <Button 
                           variant="secondary" 
                           size="sm" 
-                          onClick={() => navigate(`/teacher/sessions/${session.session_id}`)}
+                          onClick={() => navigate(`/course/cohorts/${cohort.course_cohort_id}`)}
                           className="h-8"
                         >
                           Manage
@@ -201,11 +201,11 @@ export default function TeacherDashboard() {
                       <div className="flex gap-6 text-sm text-muted-foreground">
                         <div className="flex items-center gap-1.5">
                           <Users className="w-4 h-4 text-primary" />
-                          <span className="font-medium text-foreground">{session.student_count || 0}</span> Students
+                          <span className="font-medium text-foreground">{cohort.student_count || 0}</span> Students
                         </div>
                         <div className="flex items-center gap-1.5">
                           <BookOpen className="w-4 h-4 text-primary" />
-                          <span className="font-medium text-foreground">{session.document_count || 0}</span> Materials
+                          <span className="font-medium text-foreground">{cohort.document_count || 0}</span> Materials
                         </div>
                       </div>
                       
@@ -213,10 +213,10 @@ export default function TeacherDashboard() {
                         <div className="flex-1 h-1.5 bg-muted rounded-full overflow-hidden">
                           <div 
                             className="h-full bg-primary" 
-                            style={{ width: `${session.average_progress || 0}%` }}
+                            style={{ width: `${cohort.average_progress || 0}%` }}
                           />
                         </div>
-                        <span className="text-xs font-bold">{Math.round(session.average_progress || 0)}%</span>
+                        <span className="text-xs font-bold">{Math.round(cohort.average_progress || 0)}%</span>
                       </div>
                     </div>
                   </CardContent>

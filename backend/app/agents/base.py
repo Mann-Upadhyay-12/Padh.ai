@@ -19,7 +19,7 @@ class BaseAgent:
         self.name = name
         self.role_description = role_description
         
-        # Check if we should use OpenAI or local Ollama
+                                                       
         openai_api_key = os.getenv("OPENAI_API_KEY")
         
         if openai_api_key and openai_api_key != "dummy-key" and OPENAI_AVAILABLE:
@@ -29,7 +29,7 @@ class BaseAgent:
                 api_key=openai_api_key
             )
         else:
-            # Fallback to local Ollama
+                                      
             ollama_base_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
             ollama_model = os.getenv("OLLAMA_MODEL", "gemma4:e2b")
             print(f"Initializing {self.name} with model: {ollama_model} at {ollama_base_url}")

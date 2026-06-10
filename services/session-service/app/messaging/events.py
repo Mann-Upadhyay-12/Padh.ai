@@ -31,7 +31,7 @@ class SessionEndedEvent(BaseModel):
     focus_score: Optional[float] = None
 
 class SectionChangedEvent(BaseModel):
-    """Published when user navigates to a new section"""
+                                                        
     session_id: UUID
     user_id: UUID
     document_id: UUID

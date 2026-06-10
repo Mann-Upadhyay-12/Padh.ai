@@ -16,7 +16,7 @@ class MessagePublisher:
         self.exchange = None
     
     async def connect(self):
-        """Connect to RabbitMQ"""
+                                 
         try:
             self.connection = await aio_pika.connect_robust(settings.RABBITMQ_URL)
             self.channel = await self.connection.channel()
@@ -33,7 +33,7 @@ class MessagePublisher:
             raise
     
     async def publish_ai_generation_request(self, data: dict):
-        """Publish request to AI service to generate questions"""
+                                                                 
         
         if not self.exchange:
             await self.connect()
@@ -59,7 +59,7 @@ class MessagePublisher:
         logger.info(f"Published AI generation request for section {data['section_id']}")
     
     async def publish_questions_ready(self, data: dict):
-        """Publish event that questions are ready"""
+                                                    
         
         message_body = {
             'event_type': 'questions.ready',
@@ -82,9 +82,9 @@ class MessagePublisher:
         logger.info(f"Published questions ready event")
     
     async def disconnect(self):
-        """Close connection"""
+                              
         if self.connection and not self.connection.is_closed:
             await self.connection.close()
 
-# Singleton instance
+                    
 message_publisher = MessagePublisher()

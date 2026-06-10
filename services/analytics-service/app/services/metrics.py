@@ -38,7 +38,7 @@ class MetricsService:
             self.db.commit()
     
     def compute_daily_metrics(self, target_date: date = None) -> bool:
-        """Compute daily system metrics"""
+                                          
         if target_date is None:
             target_date = date.today()
         
@@ -47,7 +47,7 @@ class MetricsService:
         try:
             logger.info(f"[{datetime.utcnow().isoformat()}] Computing daily metrics for {target_date}...")
             
-            # Call the PostgreSQL function
+                                          
             self.db.execute(
                 text("SELECT compute_daily_system_metrics(:target_date)"),
                 {"target_date": target_date}
@@ -64,7 +64,7 @@ class MetricsService:
             return False
     
     def recalculate_streaks(self) -> bool:
-        """Recalculate user study streaks"""
+                                            
         job_id = self._log_job_start('recalculate_streaks')
         
         try:

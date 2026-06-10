@@ -1,6 +1,9 @@
 import { motion } from "motion/react";
 import { Flame, Clock, CheckCircle2, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useState, useEffect } from "react";
+import { getUserStats } from "@/lib/data";
+import { useAuth } from "@/hooks/use-auth";
 
 const itemVariants = {
   hidden: { opacity: 0, y: 20 },
@@ -41,29 +44,40 @@ function MetricCard({ label, value, unit, icon: Icon, iconColor, trend }: Metric
 }
 
 export function DashboardMetrics() {
+  const { user } = useAuth();
+  const [stats, setStats] = useState({
+    streak: 0,
+    studyTime: 0,
+    modulesMastered: 0
+  });
+
+  useEffect(() => {
+    if (user?.id) {
+      getUserStats(user.id).then(setStats);
+    }
+  }, [user]);
+
   return (
     <section className="flex flex-col gap-6">
       <h2 className="text-3xl font-headline font-bold text-foreground tracking-tight">Overview</h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <MetricCard 
           label="Learning Streak" 
-          value={14} 
+          value={stats.streak} 
           unit="Days" 
           icon={Flame} 
           iconColor="text-warning"
-          trend="+2 days from avg"
         />
         <MetricCard 
           label="Total Study Time" 
-          value={128} 
+          value={stats.studyTime} 
           unit="Hours" 
           icon={Clock} 
           iconColor="text-info"
-          trend="+12h this week"
         />
         <MetricCard 
           label="Modules Mastered" 
-          value={4} 
+          value={stats.modulesMastered} 
           unit="Modules" 
           icon={CheckCircle2} 
           iconColor="text-success"

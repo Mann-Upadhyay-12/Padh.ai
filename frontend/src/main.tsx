@@ -4,11 +4,11 @@ import './assets/styles/index.css';
 import App from './App';
 import { AuthProvider } from './hooks/use-auth';
 
-// Add global error handler
+
 window.onerror = function(message, source, lineno, colno, error) {
   console.error("Caught a global error:", { message, source, lineno, colno, error });
-  // You might want to send this error to a logging service in a real app
-  return true; // Prevent default browser error handling
+  
+  return true; 
 };
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement

@@ -5,7 +5,7 @@ import { api } from "@/lib/api_client";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-// Mermaid mindmap renderer: renders mermaid code blocks as SVG diagrams
+
 function MermaidBlock({ code }: { code: string }) {
   const [svg, setSvg] = useState<string>("");
   const [error, setError] = useState<string>("");
@@ -47,20 +47,20 @@ function MermaidBlock({ code }: { code: string }) {
   );
 }
 
-// Custom markdown renderer with Mermaid support
+
 function MarkdownRenderer({ content }: { content: string }) {
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm]}
       components={{
-        // Render mermaid/mermaidjs code fences as diagrams
+        
         code({ node, className, children, ...props }: any) {
           const lang = className?.replace("language-", "") ?? "";
           const raw = String(children).replace(/\n$/, "");
           if (lang === "mermaid" || lang === "mermaidjs") {
             return <MermaidBlock code={raw} />;
           }
-          // FlashCard blocks: render nicely
+          
           if (lang === "flashcard" || lang === "FlashCard") {
             const cards = raw.split(/\n---+\n/).map(c => c.trim()).filter(Boolean);
             return (
@@ -77,7 +77,7 @@ function MarkdownRenderer({ content }: { content: string }) {
               </div>
             );
           }
-          // inline or plain code
+          
           const isBlock = raw.includes("\n");
           if (isBlock) {
             return (
@@ -114,7 +114,7 @@ function MarkdownRenderer({ content }: { content: string }) {
   );
 }
 
-export function NotesGenerator({ rawContent }: { rawContent: string }) {
+export function NotesGenerator({ rawContent, documentId }: { rawContent: string, documentId?: string }) {
   const [detail, setDetail] = useState("a");
   const [tone, setTone] = useState("f");
   const [flags, setFlags] = useState({ i: false, c: false, F: false });
@@ -134,9 +134,9 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
       if (flags.F) flagStr += "F";
 
       const prefs = { detail_level: detail, tone, flags: flagStr };
-      const response = await api.generateNotes(rawContent, prefs, topic);
+      const response = await api.generateNotes(rawContent, prefs, topic, documentId);
       let content = response.markdown_content;
-      // Safety check: if LLM returned raw JSON string despite our efforts
+      
       if (content && content.trim().startsWith("{")) {
         try {
           const parsed = JSON.parse(content);
@@ -176,7 +176,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
     <div className="w-full p-6 bg-card border border-border text-foreground overflow-hidden rounded-xl">
       <div className="relative z-10 flex flex-col gap-6">
 
-        {/* Left: Config */}
+        {}
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <div className="p-2 border border-border bg-muted rounded-lg">
@@ -189,7 +189,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
           </div>
 
           <div className="flex flex-wrap items-end gap-4">
-            {/* Detail Level */}
+            {}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Detail Level</label>
               <div className="flex gap-1.5 p-1 bg-muted rounded-lg border border-border">
@@ -210,7 +210,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
               </div>
             </div>
 
-            {/* Tone */}
+            {}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tone</label>
               <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border">
@@ -226,7 +226,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
               </div>
             </div>
 
-            {/* Feature Flags */}
+            {}
             <div className="space-y-1.5">
               <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Extras</label>
               <div className="flex gap-1.5 p-1 bg-muted rounded-lg border border-border">
@@ -247,7 +247,7 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
               </div>
             </div>
 
-            {/* Generate Button Area with Topic Input */}
+            {}
             <div className="flex-1 min-w-[300px] flex gap-3 items-end">
               <div className="flex-1 space-y-1.5">
                 <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground opacity-70">Focus Area (Optional)</label>
@@ -270,9 +270,9 @@ export function NotesGenerator({ rawContent }: { rawContent: string }) {
           </div>
         </div>
 
-        {/* Right: Output */}
+        {}
         <div className="flex-1 flex flex-col">
-          {/* Toolbar when notes exist */}
+          {}
           {generatedNotes && (
             <div className="flex items-center justify-between mb-3">
               <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Preview</span>

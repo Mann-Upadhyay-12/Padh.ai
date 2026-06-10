@@ -6,7 +6,7 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL || 'postgres://postgres:root@localhost:5432/padhai_app_db'
 });
 
-// Flashcards
+
 router.post('/flashcards', async (req, res) => {
   const { topic_id, title, cards } = req.body;
   try {
@@ -33,7 +33,7 @@ router.get('/flashcards/:topicId', async (req, res) => {
   }
 });
 
-// Mindmaps
+
 router.post('/mindmaps', async (req, res) => {
   const { topic_id, title, nodes } = req.body;
   try {
@@ -60,7 +60,7 @@ router.get('/mindmaps/:topicId', async (req, res) => {
   }
 });
 
-// Quizzes
+
 router.post('/quizzes', async (req, res) => {
   const { topic_id, title, questions } = req.body;
   try {

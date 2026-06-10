@@ -25,7 +25,7 @@ Return ONLY the JSON. No other text."""
             return invoke_llm_json(messages, FlashcardCheckResponse, temperature=0.2)
         except Exception as e:
             print(f"FlashcardService error: {e}")
-            # Fallback: try a simpler partial-match check
+                                                         
             student = request.student_typed_answer.lower().strip()
             actual = request.actual_answer.lower().strip()
             common_words = set(student.split()) & set(actual.split())

@@ -18,16 +18,16 @@ from app.websocket.manager import manager
 
 router = APIRouter()
 
-# ==================== AI INPUT ENDPOINTS ====================
+                                                              
 
 @router.post("/ai/input/questions", response_model=AIQuestionInputResponse)
 async def get_ai_question_input(
     data: AIQuestionInputRequest,
     db: Prisma = Depends(get_db)
 ):
-    """
-    Generate input JSON for Point 2: Dynamic Question Generation
-    """
+\
+\
+       
     try:
         input_data = await AIInputGenerator.generate_question_generation_input(
             db, 
@@ -50,9 +50,9 @@ async def get_ai_grading_input(
     data: AIAnswerGradingInputRequest,
     db: Prisma = Depends(get_db)
 ):
-    """
-    Generate input JSON for Point 3: Subjective Answer Grading
-    """
+\
+\
+       
     try:
         input_data = await AIInputGenerator.generate_answer_grading_input(
             db, 
@@ -77,9 +77,9 @@ async def get_ai_note_input(
     data: AINoteInputRequest,
     db: Prisma = Depends(get_db)
 ):
-    """
-    Generate input JSON for Point 1: Personalized Note Generation
-    """
+\
+\
+       
     try:
         input_data = await AIInputGenerator.generate_note_generation_input(
             db, 
@@ -99,9 +99,9 @@ async def get_ai_chat_input(
     data: AITutorChatInputRequest,
     db: Prisma = Depends(get_db)
 ):
-    """
-    Generate input JSON for Point 4: Context-Aware Tutor Chat
-    """
+\
+\
+       
     try:
         input_data = await AIInputGenerator.generate_tutor_chat_input(
             db, 
@@ -118,14 +118,14 @@ async def get_ai_chat_input(
             detail=f"Failed to generate chat input: {str(e)}"
         )
 
-# ==================== QUESTION ENDPOINTS ====================
+                                                              
 
 @router.post("/questions", response_model=QuestionResponse, status_code=status.HTTP_201_CREATED)
 async def create_question(
     question_data: QuestionCreate,
     db: Prisma = Depends(get_db)
 ):
-    """Create a new question"""
+                               
     question = await QuestionService.create_question(db, question_data)
     return question
 
@@ -134,7 +134,7 @@ async def create_questions_batch(
     questions_data: List[QuestionCreate],
     db: Prisma = Depends(get_db)
 ):
-    """Create multiple questions in batch"""
+                                            
     questions = await QuestionService.create_questions_batch(db, questions_data)
     return questions
 
@@ -143,7 +143,7 @@ async def get_question(
     question_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Get a question by ID"""
+                              
     question = await QuestionService.get_question(db, question_id)
     
     if not question:
@@ -159,8 +159,18 @@ async def get_session_questions(
     session_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Get all questions for a session"""
+                                                  
     questions = await QuestionService.get_questions_for_session(db, session_id)
+    return questions
+
+@router.get("/documents/{document_id}/questions", response_model=List[QuestionResponse])
+async def get_document_questions(
+    document_id: UUID,
+    limit: int = 10,
+    db: Prisma = Depends(get_db)
+):
+                                                               
+    questions = await QuestionService.get_questions_for_document(db, document_id, limit)
     return questions
 
 @router.get("/sections/{section_id}/check", response_model=QuestionAvailabilityCheck)
@@ -168,7 +178,7 @@ async def check_questions_for_section(
     section_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Check if questions exist for a section"""
+                                                
     
     result = await QuestionChecker.check_questions_for_section(db, section_id)
     
@@ -185,7 +195,7 @@ async def get_questions_for_section(
     limit: int = None,
     db: Prisma = Depends(get_db)
 ):
-    """Get questions for a specific section"""
+                                              
     
     questions = await QuestionChecker.get_questions_for_section(db, section_id, limit)
     return questions
@@ -195,31 +205,45 @@ async def mark_question_used(
     question_id: UUID,
     db: Prisma = Depends(get_db)
 ):
-    """Mark a question as used (increment usage counter)"""
+                                                           
     
     await QuestionService.increment_question_usage(db, question_id)
     return {"success": True}
 
-# ==================== WEBSOCKET ENDPOINT ====================
+@router.get("/questions/{question_id}/marking-scheme")
+async def get_marking_scheme(
+    question_id: UUID,
+    db: Prisma = Depends(get_db)
+):
+                                                                   
+    scheme = await QuestionService.get_marking_scheme(db, question_id)
+    if not scheme:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Marking scheme not found for this question"
+        )
+    return scheme
+
+                                                              
 
 @router.websocket("/ws/{user_id}")
 async def websocket_endpoint(
     websocket: WebSocket,
     user_id: UUID
 ):
-    """
-    WebSocket endpoint for real-time question updates
-    Frontend connects here to receive notifications
-    """
+\
+\
+\
+       
     
     await manager.connect(websocket, user_id)
     
     try:
         while True:
-            # Keep connection alive and handle incoming messages
+                                                                
             data = await websocket.receive_text()
             
-            # Handle ping/pong
+                              
             if data == "ping":
                 await websocket.send_text("pong")
     

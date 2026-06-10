@@ -34,7 +34,7 @@ async def register(user: UserCreate, db: Prisma = Depends(get_db)):
         )
     new_user = await crud_user.create_user(db=db, user=user)
     
-    # Publish email verification event
+                                      
     try:
         await event_publisher.publish_email_event({
             "to_email": new_user.email,
@@ -47,7 +47,7 @@ async def register(user: UserCreate, db: Prisma = Depends(get_db)):
             }
         })
     except Exception as e:
-        # Don't fail registration if email event fails, but log it
+                                                                  
         print(f"Failed to publish email event: {e}")
         
     return new_user
@@ -67,7 +67,7 @@ async def login(
             status_code=400, detail="Incorrect email or password"
         )
     
-    # Update last login
+                       
     await crud_user.update_last_login(db, user_id=user.user_id)
     
     access_token = create_access_token(
@@ -77,7 +77,7 @@ async def login(
         data={"sub": str(user.user_id)}
     )
 
-    # Store refresh token in Redis
+                                  
     await redis_conn.setex(
         f"refresh_token:{user.user_id}",
         timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
@@ -109,7 +109,7 @@ async def refresh(
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
-    # Verify token in Redis
+                           
     stored_token = await redis_conn.get(f"refresh_token:{user_id}")
     if not stored_token or stored_token != refresh_token:
         raise HTTPException(status_code=401, detail="Refresh token expired or invalid")
@@ -125,7 +125,7 @@ async def refresh(
         data={"sub": str(user.user_id)}
     )
 
-    # Update refresh token in Redis
+                                   
     await redis_conn.setex(
         f"refresh_token:{user.user_id}",
         timedelta(days=settings.REFRESH_TOKEN_EXPIRE_DAYS),
@@ -165,9 +165,9 @@ async def get_user(
 @router.get("/me", response_model=User)
 async def get_me(
     db: Prisma = Depends(get_db),
-    current_user_id: str = Depends(lambda: None), # Will be handled by middleware or token check
+    current_user_id: str = Depends(lambda: None),                                               
 ):
-    # This is a stub, real implementation would use a dependency to get current user from token
+                                                                                               
     raise HTTPException(status_code=501, detail="Not implemented - use token in request")
 
 
@@ -178,7 +178,7 @@ async def google_login(
     redis_conn: redis.Redis = Depends(get_redis),
 ):
     try:
-        # Verify Google token
+                             
         idinfo = id_token.verify_oauth2_token(
             data.id_token, google_requests.Request(), settings.GOOGLE_CLIENT_ID
         )
@@ -191,17 +191,17 @@ async def google_login(
         first_name = idinfo.get('given_name', '')
         last_name = idinfo.get('family_name', '')
 
-        # 1. Check if OAuth connection exists
+                                             
         user = await crud_user.get_user_by_oauth(db, provider="google", provider_user_id=google_user_id)
         
         if not user:
-            # 2. Check if user with this email exists
+                                                     
             user = await crud_user.get_user_by_email(db, email=email)
             if user:
-                # Link account
+                              
                 await crud_user.link_oauth_to_user(db, user_id=user.user_id, provider="google", provider_user_id=google_user_id)
             else:
-                # 3. Create new user
+                                    
                 user = await crud_user.create_user_oauth(
                     db, 
                     provider="google", 
@@ -211,7 +211,7 @@ async def google_login(
                     last_name=last_name
                 )
 
-        # Proceed with login logic (same as password login)
+                                                           
         await crud_user.update_last_login(db, user_id=user.user_id)
         
         access_token = create_access_token(

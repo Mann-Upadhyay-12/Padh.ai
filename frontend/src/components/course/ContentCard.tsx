@@ -20,7 +20,7 @@ export function ContentCard({ card, variant = 'default', className = '' }: Conte
   return (
     <div className={className}>
       <Card className="overflow-hidden group cursor-pointer border-2 border-transparent hover:border-primary/50 transition-colors">
-        {/* Image section */}
+        {}
         {card.image && (
           <div className="relative h-40 overflow-hidden">
             <img

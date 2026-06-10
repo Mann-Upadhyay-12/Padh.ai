@@ -6,18 +6,22 @@ const notificationRouter = require('./notification');
 const pdfRouter = require('./pdf');
 const contentRouter = require('./content');
 const sessionRouter = require('./session');
-const aiProxy = require('./ai-proxy'); // New proxy for AI services
+const readingProgressRouter = require('./reading_progress');
+const questionRouter = require('./question');
+const aiProxy = require('./ai-proxy'); 
 const { authenticateToken, authorizeRoles } = require('../middleware/auth');
 
 router.use('/auth', authRouter);
 
-// AI Proxy - Forward all /api/v1/ai requests to the GenAI Backend
-router.use('/v1/ai', aiProxy);
 
-// Protected routes
+router.use('/v1/ai', authenticateToken, aiProxy);
+
+
 router.use('/notifications', authenticateToken, authorizeRoles('admin', 'teacher', 'student'), notificationRouter);
 router.use('/pdfs', authenticateToken, pdfRouter);
 router.use('/content', authenticateToken, contentRouter);
 router.use('/sessions', authenticateToken, sessionRouter);
+router.use('/progress', authenticateToken, readingProgressRouter);
+router.use('/questions', authenticateToken, questionRouter);
 
 module.exports = router;

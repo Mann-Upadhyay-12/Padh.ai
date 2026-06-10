@@ -97,7 +97,7 @@ export default function Support() {
           </p>
         </div>
 
-        {/* Support Grid */}
+        {}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-16 max-w-4xl mx-auto">
           {supportCategories.map((category, index) => (
             <Card key={index} className="hover:shadow-md transition-shadow cursor-pointer border-border/50">
@@ -114,7 +114,7 @@ export default function Support() {
           ))}
         </div>
 
-        {/* Contact Section */}
+        {}
         <div className="bg-card border border-border rounded-xl p-8 max-w-4xl mx-auto">
           <h2 className="heading-2 mb-8 text-center">Still need help?</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

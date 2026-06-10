@@ -5,8 +5,8 @@ from email.mime.text import MIMEText
 
 
 def send_email(email: EmailSchema):
-    # This is a placeholder for sending email.
-    # You would use a library like `aiosmtpd` or a third-party service like SendGrid.
+                                              
+                                                                                     
     print(f"Sending email to {email.to} with subject '{email.subject}'")
 
     msg = MIMEText(email.body)

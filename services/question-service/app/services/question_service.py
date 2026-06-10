@@ -15,11 +15,13 @@ class QuestionService:
         db: Prisma,
         question_data: QuestionCreate
     ):
-        """Create a new question"""
+                                   
         
         return await db.questions.create(
             data={
-                "session_id": str(question_data.session_id),
+                "session_id": str(question_data.session_id) if question_data.session_id else None,
+                "document_id": str(question_data.document_id) if question_data.document_id else None,
+                "batch_id": str(question_data.batch_id) if question_data.batch_id else None,
                 "session_knowledge_unit_id": str(question_data.session_knowledge_unit_id) if question_data.session_knowledge_unit_id else None,
                 "question_text": question_data.question_text,
                 "question_type": question_data.question_type.value,
@@ -31,17 +33,30 @@ class QuestionService:
                 "ai_generated": question_data.ai_generated
             }
         )
+
+    @staticmethod
+    async def get_questions_for_document(
+        db: Prisma,
+        document_id: UUID,
+        limit: int = 10
+    ):
+                                                                  
+        return await db.questions.find_many(
+            where={"document_id": str(document_id)},
+            order={"created_at": "desc"},
+            take=limit
+        )
     
     @staticmethod
     async def create_questions_batch(
         db: Prisma,
         questions_data: List[QuestionCreate]
     ):
-        """Create multiple questions in batch"""
+                                                
         
-        # Prisma Python client handles batch creation with create_many in some versions,
-        # but for compatibility we can use a loop or execute_raw.
-        # Let's use create_many if available or individual creates.
+                                                                                        
+                                                                 
+                                                                   
         
         created_questions = []
         for question_data in questions_data:
@@ -56,7 +71,7 @@ class QuestionService:
         db: Prisma,
         question_id: UUID
     ):
-        """Get a question by ID"""
+                                  
         return await db.questions.find_unique(where={"question_id": str(question_id)})
     
     @staticmethod
@@ -64,7 +79,7 @@ class QuestionService:
         db: Prisma,
         session_id: UUID
     ):
-        """Get all questions for a session"""
+                                             
         return await db.questions.find_many(
             where={"session_id": str(session_id)},
             order={"created_at": "desc"}
@@ -75,7 +90,7 @@ class QuestionService:
         db: Prisma,
         question_id: UUID
     ):
-        """Increment times_used counter"""
+                                          
         
         question = await db.questions.find_unique(where={"question_id": str(question_id)})
         if question:
@@ -83,3 +98,13 @@ class QuestionService:
                 where={"question_id": str(question_id)},
                 data={"times_used": (question.times_used or 0) + 1}
             )
+
+    @staticmethod
+    async def get_marking_scheme(
+        db: Prisma,
+        question_id: UUID
+    ):
+                                                                       
+        return await db.subjective_marking_schemes.find_first(
+            where={"question_id": str(question_id)}
+        )

@@ -55,30 +55,30 @@ func (h *PDFHandler) GetPDFURL(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Check Redis cache first
+	
 	cacheKey := fmt.Sprintf("pdf:url:%s", req.DocumentID)
 	if cached, err := h.Service.Redis.Get(ctx, cacheKey).Result(); err == nil {
 		json.NewEncoder(w).Encode(PDFURLResponse{URL: cached})
 		return
 	}
 
-	// Check if file exists locally
+	
 	filename := req.DocumentID + ".pdf"
 	filePath := filepath.Join(h.Service.PdfDir, filename)
 	
 	if _, err := os.Stat(filePath); err == nil {
-		// File exists locally
-		baseURL := os.Getenv("BASE_URL") // e.g. https://yourdomain.com
+		
+		baseURL := os.Getenv("BASE_URL") 
 		url := fmt.Sprintf("%s/api/pdfs/%s", baseURL, filename)
 		
-		// Cache for 1 hour
+		
 		h.Service.Redis.Set(ctx, cacheKey, url, time.Hour)
 		
 		json.NewEncoder(w).Encode(PDFURLResponse{URL: url})
 		return
 	}
 
-	// If the file is not found, return a 404 error
+	
 	w.WriteHeader(http.StatusNotFound)
 	json.NewEncoder(w).Encode(ErrorResponse{Error: "PDF not found"})
 }
@@ -87,7 +87,7 @@ func (h *PDFHandler) ServePDF(w http.ResponseWriter, r *http.Request) {
 	vars := mux.Vars(r)
 	filename := vars["filename"]
 
-	// Security: prevent directory traversal
+	
 	if strings.Contains(filename, "..") || strings.Contains(filename, "/") {
 		http.Error(w, "Invalid filename", http.StatusBadRequest)
 		return
@@ -95,13 +95,13 @@ func (h *PDFHandler) ServePDF(w http.ResponseWriter, r *http.Request) {
 
 	filePath := filepath.Join(h.Service.PdfDir, filename)
 
-	// Check if file exists
+	
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {
 		http.Error(w, "PDF not found", http.StatusNotFound)
 		return
 	}
 
-	// Open and serve the file
+	
 	file, err := os.Open(filePath)
 	if err != nil {
 		http.Error(w, "Failed to open PDF", http.StatusInternalServerError)
@@ -109,12 +109,12 @@ func (h *PDFHandler) ServePDF(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	// Set headers
+	
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 
-	// Stream the file
+	
 	http.ServeFile(w, r, filePath)
 }
 
@@ -125,7 +125,7 @@ func (h *PDFHandler) ProxyPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Validate URL
+	
 	allowedDomains := []string{"localhost", "127.0.0.1"}
 	isAllowed := false
 	for _, domain := range allowedDomains {
@@ -140,7 +140,7 @@ func (h *PDFHandler) ProxyPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Fetch the PDF
+	
 	resp, err := h.Service.Client.Get(url)
 	if err != nil {
 		http.Error(w, fmt.Sprintf("Failed to fetch PDF: %v", err), http.StatusInternalServerError)
@@ -153,12 +153,12 @@ func (h *PDFHandler) ProxyPDF(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Set headers
+	
 	w.Header().Set("Content-Type", "application/pdf")
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Cache-Control", "public, max-age=3600")
 
-	// Stream the response
+	
 	io.Copy(w, resp.Body)
 }
 

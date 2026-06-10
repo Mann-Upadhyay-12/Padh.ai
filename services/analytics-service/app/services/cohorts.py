@@ -39,13 +39,13 @@ class CohortService:
             self.db.commit()
     
     def compute_cohort_retention(self, months_back: int = 12) -> bool:
-        """Compute cohort retention for last N months"""
+                                                        
         job_id = self._log_job_start('compute_cohort_retention')
         
         try:
             logger.info(f"[{datetime.utcnow().isoformat()}] Computing cohort retention...")
             
-            # Generate list of months
+                                     
             today = date.today()
             months = []
             for i in range(months_back):
@@ -53,7 +53,7 @@ class CohortService:
                 cohort_month = cohort_month.replace(day=1)
                 months.append(cohort_month)
             
-            # Compute for each month
+                                    
             for cohort_month in months:
                 self.db.execute(
                     text("SELECT compute_cohort_retention(:cohort_month)"),

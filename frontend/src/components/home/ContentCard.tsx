@@ -18,7 +18,7 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
   return (
     <Link to={card.href} className="group block h-full flex flex-col" data-testid={`link-card-${card.id}`}>
       <Card className="h-full overflow-hidden border border-border bg-card shadow-none hover:border-foreground/30 hover:bg-muted/5 transition-colors duration-200">
-        {/* Image Container */}
+        {}
         <div
           className={`relative overflow-hidden bg-muted ${
             isFeatured ? "aspect-video" : isCompact ? "aspect-square" : "aspect-[4/3]"
@@ -30,9 +30,9 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
             className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
             loading="lazy"
           />
-          {/* Simple Overlay */}
+          {}
           <div className="absolute inset-0 bg-black/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-          {/* Category Badge on Image */}
+          {}
           <div className="absolute top-3 left-3">
             <Badge
               variant="secondary"
@@ -41,14 +41,14 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
               {card.category}
             </Badge>
           </div>
-          {/* Quick Action Button */}
+          {}
           <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
             <button className="p-2 rounded-full bg-background hover:bg-primary hover:text-primary-foreground transition-colors">
               <BookOpen className="h-4 w-4" />
             </button>
           </div>
         </div>
-        {/* Content */}
+        {}
         <div className={`p-5 ${isCompact ? "pb-4" : "pb-5"}`}>
           <h3
             className="heading-3 group-hover:text-primary transition-colors line-clamp-2"
@@ -56,13 +56,13 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
           >
             {card.title}
           </h3>
-          {/* Description (only for featured and standard) */}
+          {}
           {!isCompact && card.description && (
             <p className="body mt-2 text-muted-foreground line-clamp-2">
               {card.description}
             </p>
           )}
-          {/* Metadata */}
+          {}
           <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
             {card.date && (
               <div className="flex items-center gap-1" data-testid={`text-date-${card.id}`}>
@@ -77,7 +77,7 @@ export function ContentCard({ card, variant = "standard" }: ContentCardProps) {
               </div>
             )}
           </div>
-          {/* Progress Bar (optional, show only if progress is defined and !isCompact) */}
+          {}
           {!isCompact && card.progress && (
             <div className="mt-4 pt-4 border-t">
               <div className="flex items-center justify-between text-xs mb-2">

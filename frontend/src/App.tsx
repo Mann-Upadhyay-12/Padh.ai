@@ -4,7 +4,6 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ThemeProvider } from "@/hooks/use-theme";
 import { AuthProvider, useAuth } from "@/hooks/use-auth";
-import { ViewModeProvider } from "@/hooks/use-view-mode";
 import { AppSidebar } from "@/components/layout/AppSidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import Home from "@/pages/Home";
@@ -23,7 +22,7 @@ import Quiz from "./pages/Quiz";
 import LoginPage from "./pages/LoginPage";
 import TempSignup from "./pages/TempSignup";
 import TeacherDashboard from "./pages/TeacherDashboard";
-import TeacherSessionDetailPage from "./pages/TeacherSessionDetailPage";
+import CourseCohortDetailPage from "./pages/CourseCohortDetailPage";
 import EnrollPage from "./pages/EnrollPage";
 import ProfilePage from "./pages/ProfilePage";
 import Support from "./pages/Support";
@@ -38,8 +37,8 @@ function KeyboardShortcutsProvider({ children }: { children: React.ReactNode }) 
   return <>{children}</>;
 }
 
-// ProtectedRoute: renders inside a <Route> so wouter params are in context
-// AND passes params as props for components that use the prop pattern
+
+
 const ProtectedRoute = ({
   component: Component,
   path,
@@ -96,7 +95,7 @@ function Router() {
       <ProtectedRoute path="/mode/test" component={TestMode} />
       <ProtectedRoute path="/mode/revise" component={WorkMode} />
       <ProtectedRoute path="/teacher/dashboard" component={TeacherDashboard} />
-      <ProtectedRoute path="/teacher/sessions/:sessionId" component={TeacherSessionDetailPage} />
+      <ProtectedRoute path="/course/cohorts/:cohortId" component={CourseCohortDetailPage} />
       <ProtectedRoute path="/enroll" component={EnrollPage} />
 
       <Route component={NotFound} />
@@ -104,7 +103,7 @@ function Router() {
   );
 }
 
-// Public routes that render fullscreen without sidebar/topbar
+
 const FULLSCREEN_ROUTES = ["/login", "/temp-signup"];
 
 function AppLayout({ children }: { children: React.ReactNode }) {
@@ -113,7 +112,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 
   const isFullscreen = FULLSCREEN_ROUTES.some((r) => location === r);
 
-  if (isFullscreen || (!user && !loading)) {
+  if (isFullscreen) {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         {children}
@@ -140,15 +139,13 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <AuthProvider>
-          <ViewModeProvider>
-            <TooltipProvider>
-              <KeyboardShortcutsProvider>
-                <AppLayout>
-                  <Router />
-                </AppLayout>
-              </KeyboardShortcutsProvider>
-            </TooltipProvider>
-          </ViewModeProvider>
+          <TooltipProvider>
+            <KeyboardShortcutsProvider>
+              <AppLayout>
+                <Router />
+              </AppLayout>
+            </KeyboardShortcutsProvider>
+          </TooltipProvider>
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>

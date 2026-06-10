@@ -10,7 +10,7 @@ from datetime import date
 router = APIRouter()
 
 def get_sync_db():
-    """Get synchronous database session for background tasks"""
+                                                               
     from sqlalchemy.orm import sessionmaker
     SessionLocal = sessionmaker(bind=sync_engine)
     db = SessionLocal()
@@ -21,7 +21,7 @@ def get_sync_db():
 
 @router.post("/refresh-views")
 async def trigger_refresh_views(background_tasks: BackgroundTasks):
-    """Manually trigger materialized view refresh"""
+                                                    
     def refresh_task():
         db = next(get_sync_db())
         service = MaterializedViewService(db)
@@ -35,7 +35,7 @@ async def trigger_compute_metrics(
     target_date: date = None,
     background_tasks: BackgroundTasks = None
 ):
-    """Manually trigger metrics computation"""
+                                              
     def compute_task():
         db = next(get_sync_db())
         service = MetricsService(db)
@@ -46,7 +46,7 @@ async def trigger_compute_metrics(
 
 @router.post("/update-leaderboard")
 async def trigger_leaderboard_update(background_tasks: BackgroundTasks):
-    """Manually trigger leaderboard update"""
+                                             
     def update_task():
         db = next(get_sync_db())
         service = LeaderboardService(db)
@@ -57,7 +57,7 @@ async def trigger_leaderboard_update(background_tasks: BackgroundTasks):
 
 @router.get("/jobs/recent")
 async def get_recent_jobs(limit: int = 20, db: Session = Depends(get_db)):
-    """Get recent analytics jobs"""
+                                   
     from sqlalchemy import text
     result = await db.execute(
         text("""
@@ -73,7 +73,7 @@ async def get_recent_jobs(limit: int = 20, db: Session = Depends(get_db)):
 
 @router.get("/metrics/daily")
 async def get_daily_metrics(days: int = 7, db: Session = Depends(get_db)):
-    """Get daily system metrics"""
+                                  
     from sqlalchemy import text
     result = await db.execute(
         text("""

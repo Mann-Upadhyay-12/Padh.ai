@@ -11,15 +11,15 @@ class Document(Base):
     user_id = Column(PGUUID(as_uuid=True), ForeignKey('users.user_id'))
     created_by_user_id = Column(PGUUID(as_uuid=True), ForeignKey('users.user_id'))
     title = Column(String(255), nullable=False)
-    source_type = Column(String(50), nullable=False)  # 'upload', 'url', 'text'
+    source_type = Column(String(50), nullable=False)                           
     source_url = Column(String(512))
     file_path = Column(String(512))
     file_size_bytes = Column(BigInteger)
-    file_hash = Column(String(64))  # SHA-256 hash for deduplication
+    file_hash = Column(String(64))                                  
     subject_id = Column(PGUUID(as_uuid=True), ForeignKey('subjects.subject_id'))
     grade_id = Column(PGUUID(as_uuid=True), ForeignKey('grade_levels.grade_id'))
     language = Column(String(20), default='en')
-    processing_status = Column(String(20), default='pending')  # pending, processing, ready, failed
+    processing_status = Column(String(20), default='pending')                                      
     is_public = Column(Boolean, default=False)
     quality_score = Column(Numeric(3, 2))
     view_count = Column(Integer, default=0)

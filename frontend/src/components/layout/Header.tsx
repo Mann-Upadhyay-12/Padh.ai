@@ -40,7 +40,7 @@ export function Header() {
             <span className="text-lg font-bold tracking-tighter mr-4">Padh.ai</span>
           </Link>
           
-          {/* Logical Primary Navigation */}
+          {}
           <nav className="hidden md:flex items-center gap-6 text-sm font-semibold tracking-wide text-muted-foreground">
             <Link href="/" className={`transition-colors hover:text-foreground ${location === '/' ? 'text-primary' : ''}`}>Dashboard</Link>
             {isTeacher && (

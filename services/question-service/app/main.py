@@ -18,19 +18,19 @@ logger = logging.getLogger(__name__)
 
 settings = get_settings()
 
-# Background task for consuming messages
+                                        
 consumer_task = None
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+             
     logger.info("🚀 Starting Question Service...")
     await db.connect()
     
-    # Connect publisher
+                       
     await message_publisher.connect()
     
-    # Start consumer in background
+                                  
     global consumer_task
     consumer_task = asyncio.create_task(message_consumer.start_consuming())
     
@@ -38,10 +38,10 @@ async def lifespan(app: FastAPI):
     
     yield
     
-    # Shutdown
+              
     logger.info("Shutting down Question Service...")
     
-    # Cancel consumer task
+                          
     if consumer_task:
         consumer_task.cancel()
         try:
@@ -60,7 +60,7 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS
+      
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -69,7 +69,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routes
+                
 app.include_router(routes.router, prefix="/api/v1/questions", tags=["questions"])
 
 @app.get("/health")

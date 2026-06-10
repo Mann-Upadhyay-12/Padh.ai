@@ -18,7 +18,7 @@ interface Flashcard {
   answer: string;
 }
 
-// ─── 3D Card Flip ──────────────────────────────────────────────────────────
+
 function StudyCard({ card, isFlipped, onFlip }: { card: Flashcard; isFlipped: boolean; onFlip: () => void }) {
   return (
     <div className="relative w-full h-80 cursor-pointer" style={{ perspective: 1000 }} onClick={onFlip}>
@@ -28,7 +28,7 @@ function StudyCard({ card, isFlipped, onFlip }: { card: Flashcard; isFlipped: bo
         animate={{ rotateY: isFlipped ? 180 : 0 }}
         transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
       >
-        {/* Front */}
+        {}
         <div className="absolute inset-0 rounded-2xl border border-border/60 bg-card/60 backdrop-blur-xl flex flex-col items-center justify-center p-8 gap-4" style={{ backfaceVisibility: 'hidden' }}>
           <span className="overline text-primary">Question</span>
           <p className="text-xl font-bold text-center leading-snug">{card.question}</p>
@@ -36,7 +36,7 @@ function StudyCard({ card, isFlipped, onFlip }: { card: Flashcard; isFlipped: bo
             <RotateCcw className="w-3 h-3" /> Click to reveal
           </p>
         </div>
-        {/* Back */}
+        {}
         <div className="absolute inset-0 rounded-2xl border border-border bg-muted flex flex-col items-center justify-center p-8 gap-4" style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
           <span className="overline text-primary">Answer</span>
           <p className="text-lg font-semibold text-center leading-relaxed">{card.answer}</p>
@@ -46,7 +46,7 @@ function StudyCard({ card, isFlipped, onFlip }: { card: Flashcard; isFlipped: bo
   );
 }
 
-// ─── Study Session ────────────────────────────────────────────────────────
+
 function StudySession({ deck, onClose }: { deck: StoredArtifact; onClose: () => void }) {
   const cards: Flashcard[] = deck.data?.cards || deck.data || [];
   const [idx, setIdx] = useState(0);
@@ -131,7 +131,7 @@ function StudySession({ deck, onClose }: { deck: StoredArtifact; onClose: () => 
   );
 }
 
-// ─── Deck Gallery Card ────────────────────────────────────────────────────
+
 function DeckCard({ deck, onStudy, onDelete }: { deck: StoredArtifact; onStudy: () => void; onDelete: () => void }) {
   const count = deck.data?.cards?.length ?? deck.data?.length ?? 0;
   const date = new Date(deck.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -159,7 +159,7 @@ function DeckCard({ deck, onStudy, onDelete }: { deck: StoredArtifact; onStudy: 
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────
+
 export default function Flashcards({ params }: { params?: { courseId?: string } }) {
   const courseId = params?.courseId;
   const [, navigate] = useLocation();
@@ -204,7 +204,7 @@ export default function Flashcards({ params }: { params?: { courseId?: string } 
     <div className="w-full pb-10">
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
 
-        {/* Header */}
+        {}
         <div className="flex items-start justify-between mb-10">
           <div>
             {courseName && (
@@ -224,7 +224,7 @@ export default function Flashcards({ params }: { params?: { courseId?: string } 
           </div>
         </div>
 
-        {/* Generator Panel */}
+        {}
         <div className="mb-10 p-6 rounded-xl border border-border bg-card shadow-none">
           <h2 className="heading-3 mb-1">Generate New Deck</h2>
           <p className="text-sm text-muted-foreground mb-5">Enter any topic to generate a full question/answer deck.</p>
@@ -235,7 +235,7 @@ export default function Flashcards({ params }: { params?: { courseId?: string } 
               onKeyDown={e => e.key === 'Enter' && generate()}
               className="flex-1 h-12 rounded-lg text-sm border-border bg-background"
             />
-            {/* Card count */}
+            {}
             <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border shrink-0">
               {[5, 8, 12, 15].map(n => (
                 <button key={n} onClick={() => setCount(n)} className={cn(
@@ -253,7 +253,7 @@ export default function Flashcards({ params }: { params?: { courseId?: string } 
           {error && <div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/20"><p className="text-sm text-destructive font-semibold">{error}</p></div>}
         </div>
 
-        {/* Gallery */}
+        {}
         <div>
           <div className="flex items-center justify-between mb-5">
             <h2 className="heading-3">Saved Decks</h2>

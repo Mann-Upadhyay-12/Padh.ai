@@ -5,15 +5,15 @@ from typing import Dict
 logger = logging.getLogger(__name__)
 
 class DOCXParser:
-    """Parse DOCX documents and extract text"""
+                                               
     
     @staticmethod
     def parse(file_path: str) -> Dict:
-        """Extract text from DOCX"""
+                                    
         try:
             doc = docx.Document(file_path)
             
-            # Extract metadata
+                              
             core_properties = doc.core_properties
             metadata = {
                 'title': core_properties.title,
@@ -22,7 +22,7 @@ class DOCXParser:
                 'modified': core_properties.modified,
             }
             
-            # Extract text by paragraphs
+                                        
             paragraphs = []
             for para in doc.paragraphs:
                 if para.text.strip():
@@ -31,7 +31,7 @@ class DOCXParser:
                         'style': para.style.name
                     })
             
-            # Extract tables
+                            
             tables = []
             for table in doc.tables:
                 table_data = []

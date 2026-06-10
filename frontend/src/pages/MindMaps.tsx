@@ -22,7 +22,7 @@ const getBezierPath = (x1: number, y1: number, x2: number, y2: number) => {
   return `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`;
 };
 
-// ─── Canvas View ──────────────────────────────────────────────────────────
+
 function MapCanvas({ map, onClose }: { map: StoredArtifact; onClose: () => void }) {
   const rawNodes: MindNode[] = Array.isArray(map.data) ? map.data : (map.data?.nodes ?? []);
 
@@ -46,7 +46,7 @@ function MapCanvas({ map, onClose }: { map: StoredArtifact; onClose: () => void 
   return (
     <div className="flex h-[calc(100vh-9rem)] gap-4">
       <div className="flex-1 relative overflow-hidden rounded-2xl border border-border/40 bg-card/20">
-        {/* Toolbar */}
+        {}
         <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
           <button onClick={onClose} className="flex items-center gap-1.5 h-8 px-3 rounded-xl bg-card/90 border border-border/60 text-xs font-semibold text-muted-foreground hover:text-foreground transition-all backdrop-blur-sm">
             <ChevronLeft className="w-3.5 h-3.5" /> All Maps
@@ -72,12 +72,12 @@ function MapCanvas({ map, onClose }: { map: StoredArtifact; onClose: () => void 
           onClick={() => setSelected(null)}
         >
           <g transform={`scale(${zoom})`}>
-            {/* Edges */}
+            {}
             {edges.map((e, i) => (
               <path key={i} d={getBezierPath(e.from.x + 70, e.from.y + 18, e.to.x, e.to.y + 18)}
                 fill="none" stroke="hsl(var(--border))" strokeWidth={1.5} opacity={0.7} />
             ))}
-            {/* Nodes */}
+            {}
             {nodes.map(node => {
               const isSelected = selected?.id === node.id;
               return (
@@ -108,7 +108,7 @@ function MapCanvas({ map, onClose }: { map: StoredArtifact; onClose: () => void 
         </div>
       </div>
 
-      {/* Detail Panel */}
+      {}
       <AnimatePresence>
         {selected && (
           <motion.div initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 16 }}
@@ -148,7 +148,7 @@ function MapCanvas({ map, onClose }: { map: StoredArtifact; onClose: () => void 
   );
 }
 
-// ─── Map Gallery Card ────────────────────────────────────────────────────
+
 function MapCard({ map, onOpen, onDelete }: { map: StoredArtifact; onOpen: () => void; onDelete: () => void }) {
   const count = Array.isArray(map.data) ? map.data.length : (map.data?.nodes?.length ?? 0);
   const date = new Date(map.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -176,7 +176,7 @@ function MapCard({ map, onOpen, onDelete }: { map: StoredArtifact; onOpen: () =>
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────
+
 export default function MindMaps({ params }: { params?: { courseId?: string } }) {
   const courseId = params?.courseId;
   const [, navigate] = useLocation();
@@ -218,7 +218,7 @@ export default function MindMaps({ params }: { params?: { courseId?: string } })
     <div className="w-full pb-10">
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
 
-        {/* Header */}
+        {}
         <div className="flex items-start justify-between mb-10">
           <div>
             {courseName && (
@@ -239,7 +239,7 @@ export default function MindMaps({ params }: { params?: { courseId?: string } })
           </div>
         </div>
 
-        {/* Generator Panel */}
+        {}
         <div className="mb-10 p-6 rounded-xl border border-border bg-card shadow-none">
           <h2 className="heading-3 mb-1">Generate New Map</h2>
           <p className="text-sm text-muted-foreground mb-5">Enter a topic and the AI will generate an interactive concept graph.</p>
@@ -259,7 +259,7 @@ export default function MindMaps({ params }: { params?: { courseId?: string } })
           {error && <div className="mt-4 p-4 rounded-lg bg-destructive/10 border border-destructive/20"><p className="text-sm text-destructive font-semibold">{error}</p></div>}
         </div>
 
-        {/* Gallery */}
+        {}
         <div>
           <div className="flex items-center justify-between mb-5">
             <h2 className="heading-3">Saved Maps</h2>

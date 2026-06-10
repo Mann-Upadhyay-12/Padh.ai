@@ -25,13 +25,17 @@ class QuestionBase(BaseModel):
     concept_tags: Optional[List[str]] = []
 
 class QuestionCreate(QuestionBase):
-    session_id: UUID
+    session_id: Optional[UUID] = None
+    document_id: Optional[UUID] = None
+    batch_id: Optional[UUID] = None
     session_knowledge_unit_id: Optional[UUID] = None
     ai_generated: bool = True
 
 class QuestionResponse(QuestionBase):
     question_id: UUID
-    session_id: UUID
+    session_id: Optional[UUID]
+    document_id: Optional[UUID]
+    batch_id: Optional[UUID]
     session_knowledge_unit_id: Optional[UUID]
     ai_generated: bool
     times_used: int
@@ -110,8 +114,8 @@ class AITutorChatInputResponse(BaseModel):
 
 class QuestionGenerationStatus(BaseModel):
     request_id: UUID
-    status: str  # 'pending', 'processing', 'completed', 'failed'
-    progress: int  # 0-100
+    status: str                                                  
+    progress: int         
     questions_generated: int
     total_questions: int
     error_message: Optional[str] = None

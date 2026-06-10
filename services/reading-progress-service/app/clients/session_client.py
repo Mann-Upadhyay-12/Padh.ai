@@ -8,7 +8,7 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 class SessionClient:
-    """HTTP client to communicate with Session Service"""
+                                                         
     
     def __init__(self):
         self.base_url = settings.SESSION_SERVICE_URL
@@ -22,10 +22,10 @@ class SessionClient:
         section_id: UUID,
         previous_section_id: Optional[UUID] = None
     ) -> bool:
-        """
-        Notify session service about section view
-        This triggers the event that checks for questions
-        """
+\
+\
+\
+           
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
@@ -48,7 +48,7 @@ class SessionClient:
             return False
     
     async def get_active_session(self, user_id: UUID) -> Optional[dict]:
-        """Get user's active session"""
+                                       
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.get(
@@ -66,7 +66,7 @@ class SessionClient:
             return None
     
     async def create_session(self, user_id: UUID, session_type: str = "study") -> Optional[dict]:
-        """Create a new session for user"""
+                                           
         try:
             async with httpx.AsyncClient(timeout=self.timeout) as client:
                 response = await client.post(
@@ -86,5 +86,5 @@ class SessionClient:
             logger.error(f"Failed to create session: {str(e)}")
             return None
 
-# Singleton instance
+                    
 session_client = SessionClient()

@@ -2,8 +2,11 @@
 -- PostgreSQL database dump
 --
 
+CREATE EXTENSION IF NOT EXISTS vector;
 
--- Dumped from database version 18.2
+-- Dumped from database version 15.4
+--
+
 -- Dumped by pg_dump version 18.2
 
 SET statement_timeout = 0;
@@ -93,18 +96,18 @@ BEGIN
     DELETE FROM bookmarks WHERE user_id = target_user_id;
     DELETE FROM reading_progress WHERE user_id = target_user_id;
     DELETE FROM quiz_attempts WHERE user_id = target_user_id;
-    DELETE FROM topic_mastery WHERE user_id = target_user_id;
+    DELETE FROM concept_mastery WHERE user_id = target_user_id;
     DELETE FROM learning_paths WHERE user_id = target_user_id;
     DELETE FROM ai_feedback WHERE user_id = target_user_id;
     DELETE FROM group_members WHERE user_id = target_user_id;
     DELETE FROM user_achievements WHERE user_id = target_user_id;
     DELETE FROM notifications WHERE user_id = target_user_id;
-    DELETE FROM study_sessions WHERE user_id = target_user_id;
+    DELETE FROM learning_sessions WHERE user_id = target_user_id;
 
     -- NEW: teacher-specific cleanup
-    DELETE FROM student_enrollments WHERE student_id = target_user_id;
+    DELETE FROM course_cohort_enrollments WHERE student_id = target_user_id;
     DELETE FROM teacher_profiles WHERE user_id = target_user_id;
-    UPDATE teacher_sessions SET status = 'archived' WHERE teacher_id = target_user_id;
+    UPDATE course_cohorts SET status = 'archived' WHERE teacher_id = target_user_id;
 
     -- Original soft-deletes (unchanged)
     UPDATE documents SET deleted_at = NOW() WHERE user_id = target_user_id;
@@ -293,7 +296,7 @@ CREATE FUNCTION public.recalculate_daily_streaks() RETURNS void
 BEGIN
     WITH active_users_today AS (
         SELECT DISTINCT user_id
-        FROM study_sessions
+        FROM learning_sessions
         WHERE start_time >= DATE_TRUNC('day', NOW())
           AND start_time < DATE_TRUNC('day', NOW()) + INTERVAL '1 day'
     ),
@@ -555,7 +558,7 @@ CREATE TABLE public.ai_assistance_usage (
     user_id uuid NOT NULL,
     assistance_type character varying(50) NOT NULL,
     coins_spent integer NOT NULL,
-    session_id uuid,
+    learning_session_id uuid,
     document_id uuid,
     question_id uuid,
     contest_id uuid,
@@ -641,7 +644,7 @@ ALTER TABLE public.bookmarks OWNER TO postgres;
 CREATE TABLE public.chat_messages (
     message_id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid,
-    session_id uuid,
+    learning_session_id uuid,
     role character varying(20) NOT NULL,
     message_text text NOT NULL,
     metadata jsonb,
@@ -863,6 +866,25 @@ CREATE TABLE public.contests (
 
 ALTER TABLE public.contests OWNER TO postgres;
 
+CREATE TABLE public.document_metadata (
+    metadata_id uuid DEFAULT gen_random_uuid() NOT NULL,
+    document_id uuid NOT NULL,
+    key character varying(100) NOT NULL,
+    value jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now(),
+    updated_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.document_metadata OWNER TO postgres;
+
+--
+-- Name: TABLE document_metadata; Type: COMMENT; Schema: public; Owner: postgres
+--
+
+COMMENT ON TABLE public.document_metadata IS 'Generic metadata for documents, including AI-generated master summaries and index data.';
+
+
 --
 -- Name: document_sections; Type: TABLE; Schema: public; Owner: postgres
 --
@@ -873,6 +895,7 @@ CREATE TABLE public.document_sections (
     section_number integer NOT NULL,
     section_title character varying(255),
     content_text text,
+    embedding vector(1536),
     parent_section_id uuid,
     depth_level integer DEFAULT 0,
     created_at timestamp with time zone DEFAULT now()
@@ -880,6 +903,34 @@ CREATE TABLE public.document_sections (
 
 
 ALTER TABLE public.document_sections OWNER TO postgres;
+
+--
+-- Name: concepts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.concepts (
+    concept_id uuid DEFAULT gen_random_uuid() NOT NULL,
+    name character varying(255) NOT NULL,
+    description text,
+    subject_id uuid,
+    created_at timestamp with time zone DEFAULT now()
+);
+
+
+ALTER TABLE public.concepts OWNER TO postgres;
+
+--
+-- Name: section_concepts; Type: TABLE; Schema: public; Owner: postgres
+--
+
+CREATE TABLE public.section_concepts (
+    concept_id uuid NOT NULL,
+    concept_id uuid NOT NULL,
+    relevance_score numeric(3,2) DEFAULT 1.0
+);
+
+
+ALTER TABLE public.section_concepts OWNER TO postgres;
 
 --
 -- Name: documents; Type: TABLE; Schema: public; Owner: postgres
@@ -907,7 +958,7 @@ CREATE TABLE public.documents (
     estimated_read_time_minutes integer,
     created_at timestamp with time zone DEFAULT now(),
     deleted_at timestamp with time zone,
-    teacher_session_id uuid,
+    course_cohort_id uuid,
     uploaded_by_role character varying(20) DEFAULT 'student'::character varying,
     CONSTRAINT doc_uploaded_by_role_check CHECK (((uploaded_by_role)::text = ANY ((ARRAY['student'::character varying, 'teacher'::character varying, 'platform_admin'::character varying])::text[])))
 );
@@ -937,7 +988,7 @@ ALTER TABLE public.feature_flags OWNER TO postgres;
 
 CREATE TABLE public.generated_notes (
     note_id uuid DEFAULT gen_random_uuid() NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid NOT NULL,
     user_id uuid,
     document_id uuid,
     section_id uuid,
@@ -1015,7 +1066,7 @@ ALTER TABLE public.group_members OWNER TO postgres;
 
 CREATE TABLE public.learning_path_sections (
     path_id uuid NOT NULL,
-    section_id uuid NOT NULL,
+    concept_id uuid NOT NULL,
     "position" integer NOT NULL
 );
 
@@ -1153,7 +1204,9 @@ ALTER TABLE public.push_tokens OWNER TO postgres;
 
 CREATE TABLE public.questions (
     question_id uuid DEFAULT gen_random_uuid() NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid,
+    document_id uuid,
+    course_cohort_id uuid,
     session_knowledge_unit_id uuid,
     question_text text NOT NULL,
     question_type character varying(50) NOT NULL,
@@ -1178,7 +1231,7 @@ ALTER TABLE public.questions OWNER TO postgres;
 CREATE TABLE public.quiz_assignments (
     assignment_id uuid DEFAULT gen_random_uuid() NOT NULL,
     quiz_id uuid NOT NULL,
-    teacher_session_id uuid NOT NULL,
+    course_cohort_id uuid NOT NULL,
     assigned_by uuid NOT NULL,
     assigned_at timestamp with time zone DEFAULT now(),
     available_from timestamp with time zone,
@@ -1198,7 +1251,7 @@ ALTER TABLE public.quiz_assignments OWNER TO postgres;
 -- Name: TABLE quiz_assignments; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON TABLE public.quiz_assignments IS 'Assigns a quiz_definition to a teacher_session. Controls availability window and attempt limits.';
+COMMENT ON TABLE public.quiz_assignments IS 'Assigns a quiz_definition to a course_cohort. Controls availability window and attempt limits.';
 
 
 --
@@ -1220,14 +1273,14 @@ ALTER TABLE public.quiz_attempt_questions OWNER TO postgres;
 CREATE TABLE public.quiz_attempts (
     attempt_id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid NOT NULL,
-    session_id uuid,
+    learning_session_id uuid,
     quiz_type character varying(50),
     start_time timestamp with time zone DEFAULT now(),
     end_time timestamp with time zone,
     score_percentage numeric(5,2),
     created_at timestamp with time zone DEFAULT now(),
     assignment_id uuid,
-    teacher_session_id uuid,
+    course_cohort_id uuid,
     attempt_number integer DEFAULT 1
 );
 
@@ -1242,7 +1295,7 @@ CREATE TABLE public.quiz_definitions (
     quiz_id uuid DEFAULT gen_random_uuid() NOT NULL,
     created_by uuid NOT NULL,
     college_id uuid NOT NULL,
-    teacher_session_id uuid,
+    course_cohort_id uuid,
     title character varying(255) NOT NULL,
     description text,
     quiz_type character varying(30) DEFAULT 'mixed'::character varying NOT NULL,
@@ -1283,34 +1336,34 @@ CREATE TABLE public.reading_progress (
 ALTER TABLE public.reading_progress OWNER TO postgres;
 
 --
--- Name: session_documents; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_documents; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_documents (
-    session_id uuid NOT NULL,
+CREATE TABLE public.learning_session_documents (
+    learning_session_id uuid NOT NULL,
     document_id uuid NOT NULL,
     added_at timestamp with time zone DEFAULT now()
 );
 
 
-ALTER TABLE public.session_documents OWNER TO postgres;
+ALTER TABLE public.learning_session_documents OWNER TO postgres;
 
 --
--- Name: session_knowledge_units; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_session_knowledge_units; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.session_knowledge_units (
+CREATE TABLE public.learning_session_knowledge_units (
     sku_id uuid DEFAULT gen_random_uuid() NOT NULL,
-    session_id uuid NOT NULL,
+    learning_session_id uuid NOT NULL,
     source_type character varying(30) NOT NULL,
     source_ref_id uuid,
     content_text text NOT NULL,
-    embedding_json jsonb,
+    embedding vector(1536),
     created_at timestamp with time zone DEFAULT now()
 );
 
 
-ALTER TABLE public.session_knowledge_units OWNER TO postgres;
+ALTER TABLE public.learning_session_knowledge_units OWNER TO postgres;
 
 --
 -- Name: shared_resource_documents; Type: TABLE; Schema: public; Owner: postgres
@@ -1352,31 +1405,31 @@ CREATE TABLE public.shared_resources (
 ALTER TABLE public.shared_resources OWNER TO postgres;
 
 --
--- Name: student_enrollments; Type: TABLE; Schema: public; Owner: postgres
+-- Name: course_cohort_enrollments; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.student_enrollments (
+CREATE TABLE public.course_cohort_enrollments (
     enrollment_id uuid DEFAULT gen_random_uuid() NOT NULL,
     student_id uuid NOT NULL,
-    teacher_session_id uuid NOT NULL,
+    course_cohort_id uuid NOT NULL,
     enrolled_at timestamp with time zone DEFAULT now(),
     enrolled_by character varying(20) DEFAULT 'self'::character varying NOT NULL,
     status character varying(20) DEFAULT 'active'::character varying NOT NULL,
     completion_pct numeric(5,2) DEFAULT 0.0,
     last_active_at timestamp with time zone,
     dropped_at timestamp with time zone,
-    CONSTRAINT student_enrollments_enrolled_by_check CHECK (((enrolled_by)::text = ANY ((ARRAY['self'::character varying, 'teacher'::character varying, 'college_admin'::character varying, 'import'::character varying])::text[]))),
-    CONSTRAINT student_enrollments_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'completed'::character varying, 'dropped'::character varying, 'suspended'::character varying])::text[])))
+    CONSTRAINT course_cohort_enrollments_enrolled_by_check CHECK (((enrolled_by)::text = ANY ((ARRAY['self'::character varying, 'teacher'::character varying, 'college_admin'::character varying, 'import'::character varying])::text[]))),
+    CONSTRAINT course_cohort_enrollments_status_check CHECK (((status)::text = ANY ((ARRAY['active'::character varying, 'completed'::character varying, 'dropped'::character varying, 'suspended'::character varying])::text[])))
 );
 
 
-ALTER TABLE public.student_enrollments OWNER TO postgres;
+ALTER TABLE public.course_cohort_enrollments OWNER TO postgres;
 
 --
--- Name: TABLE student_enrollments; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: TABLE course_cohort_enrollments; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON TABLE public.student_enrollments IS 'Junction table: student ↔ teacher_session. Tracks enrollment status and progress.';
+COMMENT ON TABLE public.course_cohort_enrollments IS 'Junction table: student ↔ course_cohort. Tracks enrollment status and progress.';
 
 
 --
@@ -1398,16 +1451,17 @@ CREATE TABLE public.study_groups (
 ALTER TABLE public.study_groups OWNER TO postgres;
 
 --
--- Name: study_sessions; Type: TABLE; Schema: public; Owner: postgres
+-- Name: learning_sessions; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.study_sessions (
-    session_id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.learning_sessions (
+    learning_session_id uuid DEFAULT gen_random_uuid() NOT NULL,
     user_id uuid,
+    course_cohort_id uuid,
     start_time timestamp with time zone DEFAULT now() NOT NULL,
     end_time timestamp with time zone,
     duration_minutes integer,
-    session_type character varying(50),
+    learning_session_type character varying(50),
     is_public boolean DEFAULT false,
     is_system_generated boolean DEFAULT false,
     focus_score numeric(3,2),
@@ -1417,7 +1471,7 @@ CREATE TABLE public.study_sessions (
 );
 
 
-ALTER TABLE public.study_sessions OWNER TO postgres;
+ALTER TABLE public.learning_sessions OWNER TO postgres;
 
 --
 -- Name: subjective_marking_schemes; Type: TABLE; Schema: public; Owner: postgres
@@ -1520,11 +1574,11 @@ COMMENT ON TABLE public.teacher_profiles IS '1:1 extension of users for role=tea
 
 
 --
--- Name: teacher_session_documents; Type: TABLE; Schema: public; Owner: postgres
+-- Name: course_cohort_documents; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.teacher_session_documents (
-    teacher_session_id uuid NOT NULL,
+CREATE TABLE public.course_cohort_documents (
+    course_cohort_id uuid NOT NULL,
     document_id uuid NOT NULL,
     display_order integer DEFAULT 0 NOT NULL,
     is_mandatory boolean DEFAULT true,
@@ -1535,29 +1589,29 @@ CREATE TABLE public.teacher_session_documents (
 );
 
 
-ALTER TABLE public.teacher_session_documents OWNER TO postgres;
+ALTER TABLE public.course_cohort_documents OWNER TO postgres;
 
 --
--- Name: TABLE teacher_session_documents; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: TABLE course_cohort_documents; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON TABLE public.teacher_session_documents IS 'Links teacher_sessions to documents. Controls display order and progressive unlock.';
+COMMENT ON TABLE public.course_cohort_documents IS 'Links course_cohorts to documents. Controls display order and progressive unlock.';
 
 
 --
--- Name: teacher_sessions; Type: TABLE; Schema: public; Owner: postgres
+-- Name: course_cohorts; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.teacher_sessions (
-    session_id uuid DEFAULT gen_random_uuid() NOT NULL,
+CREATE TABLE public.course_cohorts (
+    course_cohort_id uuid DEFAULT gen_random_uuid() NOT NULL,
     teacher_id uuid NOT NULL,
     college_id uuid NOT NULL,
     subject_id uuid,
     grade_id uuid,
     title character varying(255) NOT NULL,
     description text,
-    session_code character varying(20) NOT NULL,
-    session_type character varying(30) DEFAULT 'progressive'::character varying NOT NULL,
+    course_cohort_code character varying(20) NOT NULL,
+    course_cohort_type character varying(30) DEFAULT 'progressive'::character varying NOT NULL,
     status character varying(20) DEFAULT 'draft'::character varying NOT NULL,
     starts_at timestamp with time zone,
     ends_at timestamp with time zone,
@@ -1568,28 +1622,28 @@ CREATE TABLE public.teacher_sessions (
     preferences jsonb DEFAULT '{}'::jsonb,
     created_at timestamp with time zone DEFAULT now(),
     updated_at timestamp with time zone DEFAULT now(),
-    CONSTRAINT teacher_sessions_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying, 'completed'::character varying])::text[]))),
-    CONSTRAINT teacher_sessions_type_check CHECK (((session_type)::text = ANY ((ARRAY['progressive'::character varying, 'complete'::character varying, 'restricted'::character varying])::text[]))),
-    CONSTRAINT teacher_sessions_valid_dates CHECK (((ends_at IS NULL) OR (starts_at IS NULL) OR (ends_at > starts_at)))
+    CONSTRAINT course_cohorts_status_check CHECK (((status)::text = ANY ((ARRAY['draft'::character varying, 'active'::character varying, 'archived'::character varying, 'completed'::character varying])::text[]))),
+    CONSTRAINT course_cohorts_type_check CHECK (((course_cohort_type)::text = ANY ((ARRAY['progressive'::character varying, 'complete'::character varying, 'restricted'::character varying])::text[]))),
+    CONSTRAINT course_cohorts_valid_dates CHECK (((ends_at IS NULL) OR (starts_at IS NULL) OR (ends_at > starts_at)))
 );
 
 
-ALTER TABLE public.teacher_sessions OWNER TO postgres;
+ALTER TABLE public.course_cohorts OWNER TO postgres;
 
 --
--- Name: TABLE teacher_sessions; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: TABLE course_cohorts; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON TABLE public.teacher_sessions IS 'A "class batch" created by a teacher. Students enroll, documents + quizzes are attached. Not to be confused with study_sessions which tracks individual student reading time.';
+COMMENT ON TABLE public.course_cohorts IS 'A "class session" created by a teacher. Students enroll, documents + quizzes are attached. Not to be confused with learning_sessions which tracks individual student reading time.';
 
 
 --
--- Name: topic_mastery; Type: TABLE; Schema: public; Owner: postgres
+-- Name: concept_mastery; Type: TABLE; Schema: public; Owner: postgres
 --
 
-CREATE TABLE public.topic_mastery (
+CREATE TABLE public.concept_mastery (
     user_id uuid NOT NULL,
-    section_id uuid NOT NULL,
+    concept_id uuid NOT NULL,
     mastery_level integer DEFAULT 0,
     last_reviewed_at timestamp with time zone,
     next_review_at timestamp with time zone,
@@ -1598,7 +1652,7 @@ CREATE TABLE public.topic_mastery (
 );
 
 
-ALTER TABLE public.topic_mastery OWNER TO postgres;
+ALTER TABLE public.concept_mastery OWNER TO postgres;
 
 --
 -- Name: transactions; Type: TABLE; Schema: public; Owner: postgres
@@ -1698,7 +1752,7 @@ CREATE TABLE public.user_preferences_ml (
     preferred_difficulty character varying(20),
     study_time_preference character varying(20),
     session_duration_preference integer,
-    embedding_json jsonb,
+    embedding vector(1536),
     last_updated_at timestamp with time zone DEFAULT now()
 );
 
@@ -1805,9 +1859,9 @@ COMMENT ON COLUMN public.users.college_id IS 'Which college this user belongs to
 
 CREATE VIEW public.v_student_enrolled_sessions AS
  SELECT se.student_id,
-    se.teacher_session_id,
+    se.course_cohort_id,
     ts.title AS session_title,
-    ts.session_type,
+    ts.course_cohort_type,
     ts.status AS session_status,
     se.status AS enrollment_status,
     se.completion_pct,
@@ -1816,13 +1870,13 @@ CREATE VIEW public.v_student_enrolled_sessions AS
     s.name AS subject_name,
     count(DISTINCT tsd.document_id) AS total_documents,
     count(DISTINCT qa.assignment_id) FILTER (WHERE ((qa.status)::text = 'active'::text)) AS active_quizzes
-   FROM (((((public.student_enrollments se
-     JOIN public.teacher_sessions ts ON ((se.teacher_session_id = ts.session_id)))
+   FROM (((((public.course_cohort_enrollments se
+     JOIN public.course_cohorts ts ON ((se.course_cohort_id = ts.course_cohort_id)))
      JOIN public.users u ON ((ts.teacher_id = u.user_id)))
      LEFT JOIN public.subjects s ON ((ts.subject_id = s.subject_id)))
-     LEFT JOIN public.teacher_session_documents tsd ON ((ts.session_id = tsd.teacher_session_id)))
-     LEFT JOIN public.quiz_assignments qa ON ((ts.session_id = qa.teacher_session_id)))
-  GROUP BY se.student_id, se.teacher_session_id, ts.title, ts.session_type, ts.status, se.status, se.completion_pct, se.enrolled_at, u.first_name, u.last_name, s.name;
+     LEFT JOIN public.course_cohort_documents tsd ON ((ts.course_cohort_id = tsd.course_cohort_id)))
+     LEFT JOIN public.quiz_assignments qa ON ((ts.course_cohort_id = qa.course_cohort_id)))
+  GROUP BY se.student_id, se.course_cohort_id, ts.title, ts.course_cohort_type, ts.status, se.status, se.completion_pct, se.enrolled_at, u.first_name, u.last_name, s.name;
 
 
 ALTER VIEW public.v_student_enrolled_sessions OWNER TO postgres;
@@ -1835,17 +1889,17 @@ COMMENT ON VIEW public.v_student_enrolled_sessions IS 'Student dashboard: all en
 
 
 --
--- Name: v_teacher_session_overview; Type: VIEW; Schema: public; Owner: postgres
+-- Name: v_course_cohort_overview; Type: VIEW; Schema: public; Owner: postgres
 --
 
-CREATE VIEW public.v_teacher_session_overview AS
+CREATE VIEW public.v_course_cohort_overview AS
 SELECT
-    NULL::uuid AS session_id,
+    NULL::uuid AS learning_session_id,
     NULL::uuid AS teacher_id,
     NULL::text AS teacher_name,
     NULL::character varying(255) AS college_name,
     NULL::character varying(255) AS session_title,
-    NULL::character varying(30) AS session_type,
+    NULL::character varying(30) AS course_cohort_type,
     NULL::character varying(20) AS status,
     NULL::timestamp with time zone AS starts_at,
     NULL::timestamp with time zone AS ends_at,
@@ -1854,13 +1908,13 @@ SELECT
     NULL::bigint AS quiz_count;
 
 
-ALTER VIEW public.v_teacher_session_overview OWNER TO postgres;
+ALTER VIEW public.v_course_cohort_overview OWNER TO postgres;
 
 --
--- Name: VIEW v_teacher_session_overview; Type: COMMENT; Schema: public; Owner: postgres
+-- Name: VIEW v_course_cohort_overview; Type: COMMENT; Schema: public; Owner: postgres
 --
 
-COMMENT ON VIEW public.v_teacher_session_overview IS 'Teacher dashboard: session stats with student count, doc count, quiz count.';
+COMMENT ON VIEW public.v_course_cohort_overview IS 'Teacher dashboard: session stats with student count, doc count, quiz count.';
 
 
 --
@@ -2039,6 +2093,17 @@ ALTER TABLE ONLY public.document_sections
     ADD CONSTRAINT document_sections_pkey PRIMARY KEY (section_id);
 
 
+ALTER TABLE ONLY public.document_metadata
+    ADD CONSTRAINT document_metadata_pkey PRIMARY KEY (metadata_id);
+
+ALTER TABLE ONLY public.document_metadata
+    ADD CONSTRAINT document_metadata_unique_key UNIQUE (document_id, key);
+
+CREATE INDEX idx_document_metadata_doc ON public.document_metadata USING btree (document_id);
+
+ALTER TABLE ONLY public.document_metadata
+    ADD CONSTRAINT document_metadata_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(document_id) ON DELETE CASCADE;
+
 --
 -- Name: documents documents_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
@@ -2212,7 +2277,7 @@ ALTER TABLE ONLY public.quiz_assignments
 --
 
 ALTER TABLE ONLY public.quiz_assignments
-    ADD CONSTRAINT quiz_assignments_unique UNIQUE (quiz_id, teacher_session_id);
+    ADD CONSTRAINT quiz_assignments_unique UNIQUE (quiz_id, course_cohort_id);
 
 
 --
@@ -2248,19 +2313,19 @@ ALTER TABLE ONLY public.reading_progress
 
 
 --
--- Name: session_documents session_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_documents learning_session_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_documents
-    ADD CONSTRAINT session_documents_pkey PRIMARY KEY (session_id, document_id);
+ALTER TABLE ONLY public.learning_session_documents
+    ADD CONSTRAINT learning_session_documents_pkey PRIMARY KEY (learning_session_id, document_id);
 
 
 --
--- Name: session_knowledge_units session_knowledge_units_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_knowledge_units learning_session_knowledge_units_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_knowledge_units
-    ADD CONSTRAINT session_knowledge_units_pkey PRIMARY KEY (sku_id);
+ALTER TABLE ONLY public.learning_session_knowledge_units
+    ADD CONSTRAINT learning_session_knowledge_units_pkey PRIMARY KEY (sku_id);
 
 
 --
@@ -2296,19 +2361,19 @@ ALTER TABLE ONLY public.subjective_marking_schemes
 
 
 --
--- Name: student_enrollments student_enrollments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_enrollments course_cohort_enrollments_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.student_enrollments
-    ADD CONSTRAINT student_enrollments_pkey PRIMARY KEY (enrollment_id);
+ALTER TABLE ONLY public.course_cohort_enrollments
+    ADD CONSTRAINT course_cohort_enrollments_pkey PRIMARY KEY (enrollment_id);
 
 
 --
--- Name: student_enrollments student_enrollments_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_enrollments course_cohort_enrollments_unique; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.student_enrollments
-    ADD CONSTRAINT student_enrollments_unique UNIQUE (student_id, teacher_session_id);
+ALTER TABLE ONLY public.course_cohort_enrollments
+    ADD CONSTRAINT course_cohort_enrollments_unique UNIQUE (student_id, course_cohort_id);
 
 
 --
@@ -2328,11 +2393,11 @@ ALTER TABLE ONLY public.study_groups
 
 
 --
--- Name: study_sessions study_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_sessions learning_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.study_sessions
-    ADD CONSTRAINT study_sessions_pkey PRIMARY KEY (session_id);
+ALTER TABLE ONLY public.learning_sessions
+    ADD CONSTRAINT learning_sessions_pkey PRIMARY KEY (learning_session_id);
 
 
 --
@@ -2384,35 +2449,59 @@ ALTER TABLE ONLY public.teacher_profiles
 
 
 --
--- Name: teacher_session_documents teacher_session_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_documents course_cohort_documents_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_session_documents
-    ADD CONSTRAINT teacher_session_documents_pkey PRIMARY KEY (teacher_session_id, document_id);
-
-
---
--- Name: teacher_sessions teacher_sessions_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_code_key UNIQUE (session_code);
+ALTER TABLE ONLY public.course_cohort_documents
+    ADD CONSTRAINT course_cohort_documents_pkey PRIMARY KEY (course_cohort_id, document_id);
 
 
 --
--- Name: teacher_sessions teacher_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_code_key; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_pkey PRIMARY KEY (session_id);
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_code_key UNIQUE (course_cohort_code);
 
 
 --
--- Name: topic_mastery topic_mastery_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.topic_mastery
-    ADD CONSTRAINT topic_mastery_pkey PRIMARY KEY (user_id, section_id);
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_pkey PRIMARY KEY (course_cohort_id);
+
+
+--
+-- Name: concepts concepts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.concepts
+    ADD CONSTRAINT concepts_pkey PRIMARY KEY (concept_id);
+
+
+--
+-- Name: concepts concepts_name_key; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.concepts
+    ADD CONSTRAINT concepts_name_key UNIQUE (name);
+
+
+--
+-- Name: section_concepts section_concepts_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.section_concepts
+    ADD CONSTRAINT section_concepts_pkey PRIMARY KEY (section_id, concept_id);
+
+
+--
+-- Name: concept_mastery concept_mastery_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.concept_mastery
+    ADD CONSTRAINT concept_mastery_pkey PRIMARY KEY (user_id, concept_id);
 
 
 --
@@ -2570,7 +2659,7 @@ CREATE INDEX idx_ai_usage_user ON public.ai_assistance_usage USING btree (user_i
 -- Name: idx_chat_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_chat_session ON public.chat_messages USING btree (session_id) WHERE (deleted_at IS NULL);
+CREATE INDEX idx_chat_session ON public.chat_messages USING btree (learning_session_id) WHERE (deleted_at IS NULL);
 
 
 --
@@ -2609,10 +2698,10 @@ CREATE INDEX idx_contests_subject ON public.contests USING btree (subject_id) WH
 
 
 --
--- Name: idx_documents_teacher_session; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_documents_course_cohort; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_documents_teacher_session ON public.documents USING btree (teacher_session_id) WHERE (teacher_session_id IS NOT NULL);
+CREATE INDEX idx_documents_course_cohort ON public.documents USING btree (course_cohort_id) WHERE (course_cohort_id IS NOT NULL);
 
 
 --
@@ -2647,14 +2736,14 @@ CREATE INDEX idx_leaderboard_user ON public.contest_leaderboard USING btree (use
 -- Name: idx_mastery_review; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_mastery_review ON public.topic_mastery USING btree (user_id, next_review_at) WHERE (next_review_at IS NOT NULL);
+CREATE INDEX idx_mastery_review ON public.concept_mastery USING btree (user_id, next_review_at) WHERE (next_review_at IS NOT NULL);
 
 
 --
 -- Name: idx_notes_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_notes_session ON public.generated_notes USING btree (session_id);
+CREATE INDEX idx_notes_session ON public.generated_notes USING btree (learning_session_id);
 
 
 --
@@ -2703,7 +2792,7 @@ CREATE INDEX idx_qaq_question ON public.quiz_attempt_questions USING btree (ques
 -- Name: idx_questions_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_questions_session ON public.questions USING btree (session_id);
+CREATE INDEX idx_questions_session ON public.questions USING btree (learning_session_id);
 
 
 --
@@ -2717,7 +2806,7 @@ CREATE INDEX idx_quiz_assignments_quiz ON public.quiz_assignments USING btree (q
 -- Name: idx_quiz_assignments_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_quiz_assignments_session ON public.quiz_assignments USING btree (teacher_session_id);
+CREATE INDEX idx_quiz_assignments_session ON public.quiz_assignments USING btree (course_cohort_id);
 
 
 --
@@ -2731,7 +2820,7 @@ CREATE INDEX idx_quiz_attempts_assignment ON public.quiz_attempts USING btree (a
 -- Name: idx_quiz_attempts_teacher_sess; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_quiz_attempts_teacher_sess ON public.quiz_attempts USING btree (teacher_session_id) WHERE (teacher_session_id IS NOT NULL);
+CREATE INDEX idx_quiz_attempts_teacher_sess ON public.quiz_attempts USING btree (course_cohort_id) WHERE (course_cohort_id IS NOT NULL);
 
 
 --
@@ -2745,7 +2834,7 @@ CREATE INDEX idx_quiz_attempts_user ON public.quiz_attempts USING btree (user_id
 -- Name: idx_quiz_definitions_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_quiz_definitions_session ON public.quiz_definitions USING btree (teacher_session_id) WHERE (teacher_session_id IS NOT NULL);
+CREATE INDEX idx_quiz_definitions_session ON public.quiz_definitions USING btree (course_cohort_id) WHERE (course_cohort_id IS NOT NULL);
 
 
 --
@@ -2787,35 +2876,35 @@ CREATE INDEX idx_sections_document ON public.document_sections USING btree (docu
 -- Name: idx_sessions_user; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_sessions_user ON public.study_sessions USING btree (user_id);
+CREATE INDEX idx_sessions_user ON public.learning_sessions USING btree (user_id);
 
 
 --
 -- Name: idx_sku_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_sku_session ON public.session_knowledge_units USING btree (session_id);
+CREATE INDEX idx_sku_session ON public.learning_session_knowledge_units USING btree (learning_session_id);
 
 
 --
--- Name: idx_student_enrollments_session; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_course_cohort_enrollments_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_student_enrollments_session ON public.student_enrollments USING btree (teacher_session_id);
-
-
---
--- Name: idx_student_enrollments_status; Type: INDEX; Schema: public; Owner: postgres
---
-
-CREATE INDEX idx_student_enrollments_status ON public.student_enrollments USING btree (status) WHERE ((status)::text = 'active'::text);
+CREATE INDEX idx_course_cohort_enrollments_session ON public.course_cohort_enrollments USING btree (course_cohort_id);
 
 
 --
--- Name: idx_student_enrollments_student; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_course_cohort_enrollments_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_student_enrollments_student ON public.student_enrollments USING btree (student_id);
+CREATE INDEX idx_course_cohort_enrollments_status ON public.course_cohort_enrollments USING btree (status) WHERE ((status)::text = 'active'::text);
+
+
+--
+-- Name: idx_course_cohort_enrollments_student; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_course_cohort_enrollments_student ON public.course_cohort_enrollments USING btree (student_id);
 
 
 --
@@ -2854,31 +2943,31 @@ CREATE INDEX idx_teacher_profiles_college ON public.teacher_profiles USING btree
 
 
 --
--- Name: idx_teacher_sessions_code; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_course_cohorts_code; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_teacher_sessions_code ON public.teacher_sessions USING btree (session_code);
-
-
---
--- Name: idx_teacher_sessions_college; Type: INDEX; Schema: public; Owner: postgres
---
-
-CREATE INDEX idx_teacher_sessions_college ON public.teacher_sessions USING btree (college_id);
+CREATE INDEX idx_course_cohorts_code ON public.course_cohorts USING btree (course_cohort_code);
 
 
 --
--- Name: idx_teacher_sessions_status; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_course_cohorts_college; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_teacher_sessions_status ON public.teacher_sessions USING btree (status);
+CREATE INDEX idx_course_cohorts_college ON public.course_cohorts USING btree (college_id);
 
 
 --
--- Name: idx_teacher_sessions_teacher; Type: INDEX; Schema: public; Owner: postgres
+-- Name: idx_course_cohorts_status; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_teacher_sessions_teacher ON public.teacher_sessions USING btree (teacher_id);
+CREATE INDEX idx_course_cohorts_status ON public.course_cohorts USING btree (status);
+
+
+--
+-- Name: idx_course_cohorts_teacher; Type: INDEX; Schema: public; Owner: postgres
+--
+
+CREATE INDEX idx_course_cohorts_teacher ON public.course_cohorts USING btree (teacher_id);
 
 
 --
@@ -2892,14 +2981,14 @@ CREATE INDEX idx_transactions_user ON public.transactions USING btree (user_id);
 -- Name: idx_tsd_document; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_tsd_document ON public.teacher_session_documents USING btree (document_id);
+CREATE INDEX idx_tsd_document ON public.course_cohort_documents USING btree (document_id);
 
 
 --
 -- Name: idx_tsd_session; Type: INDEX; Schema: public; Owner: postgres
 --
 
-CREATE INDEX idx_tsd_session ON public.teacher_session_documents USING btree (teacher_session_id, display_order);
+CREATE INDEX idx_tsd_session ON public.course_cohort_documents USING btree (course_cohort_id, display_order);
 
 
 --
@@ -2938,29 +3027,29 @@ CREATE INDEX idx_users_verification_token ON public.users USING btree (email_ver
 
 
 --
--- Name: v_teacher_session_overview _RETURN; Type: RULE; Schema: public; Owner: postgres
+-- Name: v_course_cohort_overview _RETURN; Type: RULE; Schema: public; Owner: postgres
 --
 
-CREATE OR REPLACE VIEW public.v_teacher_session_overview AS
- SELECT ts.session_id,
+CREATE OR REPLACE VIEW public.v_course_cohort_overview AS
+ SELECT ts.course_cohort_id,
     ts.teacher_id,
     (((u.first_name)::text || ' '::text) || (u.last_name)::text) AS teacher_name,
     c.name AS college_name,
     ts.title AS session_title,
-    ts.session_type,
+    ts.course_cohort_type,
     ts.status,
     ts.starts_at,
     ts.ends_at,
     count(DISTINCT se.student_id) FILTER (WHERE ((se.status)::text = 'active'::text)) AS active_students,
     count(DISTINCT tsd.document_id) AS document_count,
     count(DISTINCT qa_assign.assignment_id) AS quiz_count
-   FROM (((((public.teacher_sessions ts
+   FROM (((((public.course_cohorts ts
      JOIN public.users u ON ((ts.teacher_id = u.user_id)))
      JOIN public.colleges c ON ((ts.college_id = c.college_id)))
-     LEFT JOIN public.student_enrollments se ON ((ts.session_id = se.teacher_session_id)))
-     LEFT JOIN public.teacher_session_documents tsd ON ((ts.session_id = tsd.teacher_session_id)))
-     LEFT JOIN public.quiz_assignments qa_assign ON ((ts.session_id = qa_assign.teacher_session_id)))
-  GROUP BY ts.session_id, u.first_name, u.last_name, c.name;
+     LEFT JOIN public.course_cohort_enrollments se ON ((ts.course_cohort_id = se.course_cohort_id)))
+     LEFT JOIN public.course_cohort_documents tsd ON ((ts.course_cohort_id = tsd.course_cohort_id)))
+     LEFT JOIN public.quiz_assignments qa_assign ON ((ts.course_cohort_id = qa_assign.course_cohort_id)))
+  GROUP BY ts.course_cohort_id, u.first_name, u.last_name, c.name;
 
 
 --
@@ -3013,10 +3102,10 @@ CREATE TRIGGER trg_teacher_profiles_updated_at BEFORE UPDATE ON public.teacher_p
 
 
 --
--- Name: teacher_sessions trg_teacher_sessions_updated_at; Type: TRIGGER; Schema: public; Owner: postgres
+-- Name: course_cohorts trg_course_cohorts_updated_at; Type: TRIGGER; Schema: public; Owner: postgres
 --
 
-CREATE TRIGGER trg_teacher_sessions_updated_at BEFORE UPDATE ON public.teacher_sessions FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
+CREATE TRIGGER trg_course_cohorts_updated_at BEFORE UPDATE ON public.course_cohorts FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
 
 --
@@ -3055,7 +3144,7 @@ ALTER TABLE ONLY public.ai_assistance_usage
 --
 
 ALTER TABLE ONLY public.ai_assistance_usage
-    ADD CONSTRAINT ai_assistance_usage_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT ai_assistance_usage_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE SET NULL;
 
 
 --
@@ -3135,7 +3224,7 @@ ALTER TABLE ONLY public.bookmarks
 --
 
 ALTER TABLE ONLY public.bookmarks
-    ADD CONSTRAINT bookmarks_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.document_sections(section_id) ON DELETE SET NULL;
+    ADD CONSTRAINT bookmarks_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.concepts(concept_id) ON DELETE SET NULL;
 
 
 --
@@ -3151,7 +3240,7 @@ ALTER TABLE ONLY public.bookmarks
 --
 
 ALTER TABLE ONLY public.chat_messages
-    ADD CONSTRAINT chat_messages_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT chat_messages_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE SET NULL;
 
 
 --
@@ -3175,7 +3264,7 @@ ALTER TABLE ONLY public.coin_transactions
 --
 
 ALTER TABLE ONLY public.concept_relationships
-    ADD CONSTRAINT concept_relationships_concept_a_fkey FOREIGN KEY (concept_a) REFERENCES public.document_sections(section_id) ON DELETE CASCADE;
+    ADD CONSTRAINT concept_relationships_concept_a_fkey FOREIGN KEY (concept_a) REFERENCES public.concepts(concept_id) ON DELETE CASCADE;
 
 
 --
@@ -3183,7 +3272,7 @@ ALTER TABLE ONLY public.concept_relationships
 --
 
 ALTER TABLE ONLY public.concept_relationships
-    ADD CONSTRAINT concept_relationships_concept_b_fkey FOREIGN KEY (concept_b) REFERENCES public.document_sections(section_id) ON DELETE CASCADE;
+    ADD CONSTRAINT concept_relationships_concept_b_fkey FOREIGN KEY (concept_b) REFERENCES public.concepts(concept_id) ON DELETE CASCADE;
 
 
 --
@@ -3283,11 +3372,11 @@ ALTER TABLE ONLY public.contests
 
 
 --
--- Name: documents doc_teacher_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: documents doc_course_cohort_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.documents
-    ADD CONSTRAINT doc_teacher_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT doc_course_cohort_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE SET NULL;
 
 
 --
@@ -3303,7 +3392,7 @@ ALTER TABLE ONLY public.document_sections
 --
 
 ALTER TABLE ONLY public.document_sections
-    ADD CONSTRAINT document_sections_parent_section_id_fkey FOREIGN KEY (parent_section_id) REFERENCES public.document_sections(section_id) ON DELETE CASCADE;
+    ADD CONSTRAINT document_sections_parent_section_id_fkey FOREIGN KEY (parent_section_id) REFERENCES public.concepts(concept_id) ON DELETE CASCADE;
 
 
 --
@@ -3351,7 +3440,7 @@ ALTER TABLE ONLY public.generated_notes
 --
 
 ALTER TABLE ONLY public.generated_notes
-    ADD CONSTRAINT generated_notes_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.document_sections(section_id) ON DELETE SET NULL;
+    ADD CONSTRAINT generated_notes_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.concepts(concept_id) ON DELETE SET NULL;
 
 
 --
@@ -3359,7 +3448,7 @@ ALTER TABLE ONLY public.generated_notes
 --
 
 ALTER TABLE ONLY public.generated_notes
-    ADD CONSTRAINT generated_notes_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE CASCADE;
+    ADD CONSTRAINT generated_notes_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE CASCADE;
 
 
 --
@@ -3407,7 +3496,7 @@ ALTER TABLE ONLY public.learning_path_sections
 --
 
 ALTER TABLE ONLY public.learning_path_sections
-    ADD CONSTRAINT learning_path_sections_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.document_sections(section_id) ON DELETE CASCADE;
+    ADD CONSTRAINT learning_path_sections_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.concepts(concept_id) ON DELETE CASCADE;
 
 
 --
@@ -3495,15 +3584,15 @@ ALTER TABLE ONLY public.quiz_assignments
 --
 
 ALTER TABLE ONLY public.quiz_assignments
-    ADD CONSTRAINT qa_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE CASCADE;
+    ADD CONSTRAINT qa_session_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE CASCADE;
 
 
 --
--- Name: quiz_attempts qa_teacher_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: quiz_attempts qa_course_cohort_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
 ALTER TABLE ONLY public.quiz_attempts
-    ADD CONSTRAINT qa_teacher_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT qa_course_cohort_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE SET NULL;
 
 
 --
@@ -3527,7 +3616,7 @@ ALTER TABLE ONLY public.quiz_definitions
 --
 
 ALTER TABLE ONLY public.quiz_definitions
-    ADD CONSTRAINT qd_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT qd_session_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE SET NULL;
 
 
 --
@@ -3535,7 +3624,13 @@ ALTER TABLE ONLY public.quiz_definitions
 --
 
 ALTER TABLE ONLY public.questions
-    ADD CONSTRAINT questions_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE CASCADE;
+    ADD CONSTRAINT questions_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(document_id) ON DELETE CASCADE;
+
+ALTER TABLE ONLY public.questions
+    ADD CONSTRAINT questions_course_cohort_id_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE CASCADE;
 
 
 --
@@ -3543,7 +3638,7 @@ ALTER TABLE ONLY public.questions
 --
 
 ALTER TABLE ONLY public.questions
-    ADD CONSTRAINT questions_session_knowledge_unit_id_fkey FOREIGN KEY (session_knowledge_unit_id) REFERENCES public.session_knowledge_units(sku_id) ON DELETE SET NULL;
+    ADD CONSTRAINT questions_session_knowledge_unit_id_fkey FOREIGN KEY (session_knowledge_unit_id) REFERENCES public.learning_session_knowledge_units(sku_id) ON DELETE SET NULL;
 
 
 --
@@ -3567,7 +3662,7 @@ ALTER TABLE ONLY public.quiz_attempt_questions
 --
 
 ALTER TABLE ONLY public.quiz_attempts
-    ADD CONSTRAINT quiz_attempts_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE SET NULL;
+    ADD CONSTRAINT quiz_attempts_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE SET NULL;
 
 
 --
@@ -3583,7 +3678,7 @@ ALTER TABLE ONLY public.quiz_attempts
 --
 
 ALTER TABLE ONLY public.reading_progress
-    ADD CONSTRAINT reading_progress_current_section_id_fkey FOREIGN KEY (current_section_id) REFERENCES public.document_sections(section_id) ON DELETE SET NULL;
+    ADD CONSTRAINT reading_progress_current_section_id_fkey FOREIGN KEY (current_section_id) REFERENCES public.concepts(concept_id) ON DELETE SET NULL;
 
 
 --
@@ -3603,27 +3698,27 @@ ALTER TABLE ONLY public.reading_progress
 
 
 --
--- Name: session_documents session_documents_document_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_documents learning_session_documents_document_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_documents
-    ADD CONSTRAINT session_documents_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(document_id) ON DELETE CASCADE;
-
-
---
--- Name: session_documents session_documents_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.session_documents
-    ADD CONSTRAINT session_documents_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.learning_session_documents
+    ADD CONSTRAINT learning_session_documents_document_id_fkey FOREIGN KEY (document_id) REFERENCES public.documents(document_id) ON DELETE CASCADE;
 
 
 --
--- Name: session_knowledge_units session_knowledge_units_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_session_documents learning_session_documents_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.session_knowledge_units
-    ADD CONSTRAINT session_knowledge_units_session_id_fkey FOREIGN KEY (session_id) REFERENCES public.study_sessions(session_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.learning_session_documents
+    ADD CONSTRAINT learning_session_documents_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE CASCADE;
+
+
+--
+-- Name: learning_session_knowledge_units learning_session_knowledge_units_session_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.learning_session_knowledge_units
+    ADD CONSTRAINT learning_session_knowledge_units_session_id_fkey FOREIGN KEY (learning_session_id) REFERENCES public.learning_sessions(learning_session_id) ON DELETE CASCADE;
 
 
 --
@@ -3691,19 +3786,19 @@ ALTER TABLE ONLY public.subjective_marking_schemes
 
 
 --
--- Name: student_enrollments student_enrollments_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_enrollments course_cohort_enrollments_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.student_enrollments
-    ADD CONSTRAINT student_enrollments_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohort_enrollments
+    ADD CONSTRAINT course_cohort_enrollments_session_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE CASCADE;
 
 
 --
--- Name: student_enrollments student_enrollments_student_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_enrollments course_cohort_enrollments_student_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.student_enrollments
-    ADD CONSTRAINT student_enrollments_student_fkey FOREIGN KEY (student_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohort_enrollments
+    ADD CONSTRAINT course_cohort_enrollments_student_fkey FOREIGN KEY (student_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
 
 
 --
@@ -3715,11 +3810,15 @@ ALTER TABLE ONLY public.study_groups
 
 
 --
--- Name: study_sessions study_sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: learning_sessions learning_sessions_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.study_sessions
-    ADD CONSTRAINT study_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.learning_sessions
+    ADD CONSTRAINT learning_sessions_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+
+
+ALTER TABLE ONLY public.learning_sessions
+    ADD CONSTRAINT learning_sessions_course_cohort_id_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE SET NULL;
 
 
 --
@@ -3763,51 +3862,51 @@ ALTER TABLE ONLY public.teacher_profiles
 
 
 --
--- Name: teacher_sessions teacher_sessions_college_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_college_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_college_id_fkey FOREIGN KEY (college_id) REFERENCES public.colleges(college_id) ON DELETE CASCADE;
-
-
---
--- Name: teacher_sessions teacher_sessions_grade_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_grade_id_fkey FOREIGN KEY (grade_id) REFERENCES public.grade_levels(grade_id) ON DELETE SET NULL;
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_college_id_fkey FOREIGN KEY (college_id) REFERENCES public.colleges(college_id) ON DELETE CASCADE;
 
 
 --
--- Name: teacher_sessions teacher_sessions_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_grade_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id) ON DELETE SET NULL;
-
-
---
--- Name: teacher_sessions teacher_sessions_teacher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.teacher_sessions
-    ADD CONSTRAINT teacher_sessions_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_grade_id_fkey FOREIGN KEY (grade_id) REFERENCES public.grade_levels(grade_id) ON DELETE SET NULL;
 
 
 --
--- Name: topic_mastery topic_mastery_section_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_subject_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.topic_mastery
-    ADD CONSTRAINT topic_mastery_section_id_fkey FOREIGN KEY (section_id) REFERENCES public.document_sections(section_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_subject_id_fkey FOREIGN KEY (subject_id) REFERENCES public.subjects(subject_id) ON DELETE SET NULL;
 
 
 --
--- Name: topic_mastery topic_mastery_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohorts course_cohorts_teacher_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.topic_mastery
-    ADD CONSTRAINT topic_mastery_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohorts
+    ADD CONSTRAINT course_cohorts_teacher_id_fkey FOREIGN KEY (teacher_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
+
+
+--
+-- Name: concept_mastery concept_mastery_concept_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.concept_mastery
+    ADD CONSTRAINT concept_mastery_concept_id_fkey FOREIGN KEY (section_id) REFERENCES public.concepts(concept_id) ON DELETE CASCADE;
+
+
+--
+-- Name: concept_mastery concept_mastery_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+--
+
+ALTER TABLE ONLY public.concept_mastery
+    ADD CONSTRAINT concept_mastery_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.users(user_id) ON DELETE CASCADE;
 
 
 --
@@ -3827,27 +3926,27 @@ ALTER TABLE ONLY public.transactions
 
 
 --
--- Name: teacher_session_documents tsd_added_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_documents tsd_added_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_session_documents
+ALTER TABLE ONLY public.course_cohort_documents
     ADD CONSTRAINT tsd_added_by_fkey FOREIGN KEY (added_by) REFERENCES public.users(user_id) ON DELETE SET NULL;
 
 
 --
--- Name: teacher_session_documents tsd_document_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_documents tsd_document_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_session_documents
+ALTER TABLE ONLY public.course_cohort_documents
     ADD CONSTRAINT tsd_document_fkey FOREIGN KEY (document_id) REFERENCES public.documents(document_id) ON DELETE CASCADE;
 
 
 --
--- Name: teacher_session_documents tsd_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
+-- Name: course_cohort_documents tsd_session_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
 --
 
-ALTER TABLE ONLY public.teacher_session_documents
-    ADD CONSTRAINT tsd_session_fkey FOREIGN KEY (teacher_session_id) REFERENCES public.teacher_sessions(session_id) ON DELETE CASCADE;
+ALTER TABLE ONLY public.course_cohort_documents
+    ADD CONSTRAINT tsd_session_fkey FOREIGN KEY (course_cohort_id) REFERENCES public.course_cohorts(course_cohort_id) ON DELETE CASCADE;
 
 
 --

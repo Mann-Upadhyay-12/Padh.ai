@@ -16,11 +16,11 @@ settings = get_settings()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Startup
+             
     logger.info("🚀 Reading Progress Service Starting")
     await db.connect()
     yield
-    # Shutdown
+              
     logger.info("Shutting down Reading Progress Service")
     await db.disconnect()
 
@@ -31,16 +31,16 @@ app = FastAPI(
     lifespan=lifespan
 )
 
-# CORS middleware
+                 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # Configure properly in production
+    allow_origins=["*"],                                    
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# Include API routes
+                    
 app.include_router(routes.router, prefix="/api/v1/progress", tags=["progress"])
 
 @app.get("/health")

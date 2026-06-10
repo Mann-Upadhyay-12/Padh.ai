@@ -22,12 +22,12 @@ class ProgressService:
         scroll_percentage: float,
         session_id: Optional[UUID] = None
     ) -> Tuple[any, bool]:
-        """
-        Update reading progress and detect section changes
-        Returns: (progress_record, section_changed)
-        """
+\
+\
+\
+           
         
-        # Get current progress
+                              
         current_progress = await db.reading_progress.find_unique(
             where={
                 "user_id_document_id": {
@@ -37,12 +37,12 @@ class ProgressService:
             }
         )
         
-        # Get section info
+                          
         section_info = await SectionDetector.get_section_info(db, section_id)
         if not section_info:
             raise ValueError(f"Section {section_id} not found")
         
-        # Detect section change
+                               
         section_changed = False
         previous_section_id = None
         
@@ -51,14 +51,14 @@ class ProgressService:
             previous_section_id = current_progress.current_section_id
             logger.info(f"Section change detected for user {user_id}: {previous_section_id} -> {section_id}")
         
-        # Calculate document completion percentage
+                                                  
         completion_percentage = await SectionDetector.calculate_document_progress(
             db,
             document_id,
             section_info['section_number']
         )
         
-        # Upsert progress record
+                                
         progress = await db.reading_progress.upsert(
             where={
                 "user_id_document_id": {
@@ -82,7 +82,7 @@ class ProgressService:
             }
         )
         
-        # If section changed, notify session service
+                                                    
         if section_changed:
             await ProgressService._handle_section_change(
                 user_id=user_id,
@@ -102,24 +102,24 @@ class ProgressService:
         previous_section_id: Optional[UUID],
         session_id: Optional[UUID]
     ):
-        """
-        Handle section change by notifying session service
-        This is the CRITICAL part that triggers question checking
-        """
+\
+\
+\
+           
         
-        # Get or create session
+                               
         if not session_id:
             active_session = await session_client.get_active_session(user_id)
             if active_session:
                 session_id = UUID(active_session['session_id'])
             else:
-                # Create new session
+                                    
                 new_session = await session_client.create_session(user_id)
                 if new_session:
                     session_id = UUID(new_session['session_id'])
         
         if session_id:
-            # Notify session service - this publishes section_changed event
+                                                                           
             await session_client.notify_section_view(
                 session_id=session_id,
                 user_id=user_id,
@@ -137,7 +137,7 @@ class ProgressService:
         user_id: UUID,
         document_id: UUID
     ):
-        """Get user's reading progress for a document"""
+                                                        
         return await db.reading_progress.find_unique(
             where={
                 "user_id_document_id": {
@@ -153,9 +153,9 @@ class ProgressService:
         user_id: UUID,
         limit: int = 10
     ):
-        """Get summary of user's reading progress across documents"""
+                                                                     
         
-        # Using raw SQL for complex joins and subqueries
+                                                        
         query = """
             SELECT 
                 rp.document_id,
@@ -183,7 +183,7 @@ class ProgressService:
         document_id: UUID,
         section_id: UUID
     ):
-        """Mark a section as completed (when user reaches end)"""
+                                                                 
         
         await ProgressService.update_progress(
             db=db,

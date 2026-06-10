@@ -11,7 +11,7 @@ const path = require('path');
 const DOCUMENT_PROCESSING_SERVICE_URL = process.env.DOCUMENT_PROCESSING_SERVICE_URL;
 const PDF_HOSTING_SERVICE_URL = process.env.PDF_HOSTING_SERVICE_URL;
 
-// Configure disk storage for large files
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
     const uploadDir = '/tmp/uploads/';
@@ -40,7 +40,7 @@ router.post('/upload', authorizeRoles('admin', 'teacher', 'student'), upload.sin
       contentType: req.file.mimetype,
     });
     
-    // Forward all form fields
+    
     for (const key in req.body) {
       formData.append(key, req.body[key]);
     }
@@ -50,15 +50,15 @@ router.post('/upload', authorizeRoles('admin', 'teacher', 'student'), upload.sin
         ...formData.getHeaders(),
         'Authorization': req.headers['authorization']
       },
-      timeout: 600000, // 10 minutes timeout for large files
+      timeout: 600000, 
     });
     
-    // Clean up temporary file
+    
     fs.unlinkSync(req.file.path);
     
     res.json(response.data);
   } catch (error) {
-    // Clean up temporary file on error
+    
     if (req.file && req.file.path && fs.existsSync(req.file.path)) {
       try {
         fs.unlinkSync(req.file.path);
@@ -86,7 +86,7 @@ router.post('/upload', authorizeRoles('admin', 'teacher', 'student'), upload.sin
 router.get('/download/:documentId', async (req, res) => {
   try {
     let documentId = req.params.documentId;
-    // Strip any file extension (.pdf, .mp4, etc)
+    
     const lastDotIndex = documentId.lastIndexOf('.');
     if (lastDotIndex !== -1) {
       documentId = documentId.substring(0, lastDotIndex);
@@ -109,12 +109,12 @@ router.post('/chat', async (req, res) => {
   try {
     const { message, documentId, sessionId } = req.body;
     
-    // Transform request for new AI backend schema
+    
     const backendRequest = {
       user_query: message,
       context: {
-        document_segments: [], // Empty for now or fetch from session-service
-        chat_history: []       // Empty for now
+        document_segments: [], 
+        chat_history: []       
       }
     };
 
@@ -127,7 +127,7 @@ router.post('/chat', async (req, res) => {
         timeout: 300000
     });
     
-    // Return adapted response
+    
     res.json(response.data);
   } catch (error) {
     console.error('Chat proxy error:', error.message);

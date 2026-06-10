@@ -14,7 +14,7 @@ class DocumentUpload(BaseModel):
 class DocumentCreate(BaseModel):
     user_id: UUID
     title: str
-    source_type: str  # 'upload', 'url', 'text'
+    source_type: str                           
     source_url: Optional[str] = None
     file_path: Optional[str] = None
     file_size_bytes: Optional[int] = None
@@ -23,7 +23,7 @@ class DocumentCreate(BaseModel):
     grade_id: Optional[UUID] = None
     language: str = "en"
     is_public: bool = False
-    teacher_session_id: Optional[UUID] = None
+    course_cohort_id: Optional[UUID] = None
 
 class DocumentResponse(BaseModel):
     document_id: UUID
@@ -75,7 +75,7 @@ class DocumentWithSections(DocumentResponse):
 class ProcessingStatus(BaseModel):
     document_id: UUID
     status: str
-    progress: int  # 0-100
+    progress: int         
     message: str
     sections_extracted: int = 0
     estimated_time_remaining: Optional[int] = None
@@ -90,9 +90,9 @@ class DocumentStats(BaseModel):
 class ChatRequest(BaseModel):
     message: str
     document_id: UUID
-    session_id: Optional[UUID] = None
+    learning_session_id: Optional[UUID] = None
 
 class ChatResponse(BaseModel):
     response: str
     document_id: UUID
-    session_id: Optional[UUID] = None
+    learning_session_id: Optional[UUID] = None

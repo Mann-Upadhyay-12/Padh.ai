@@ -20,7 +20,7 @@ export interface ContentCard {
   date?: string;
   readTime?: string;
   description?: string;
-  progress?: number;  // e.g., 2 (topics covered out of 5)
+  progress?: number;  
   topics?: number;
 }
 
@@ -29,15 +29,15 @@ export interface PromptSuggestion {
   text: string;
 }
 
-// New interfaces for learning content
+
 export interface Course {
   id: string;
-  name: string;  // Slug: "my-course"
+  name: string;  
   description?: string;
   visibility: 'private' | 'shared_link' | 'public' | 'protected';
   session_code?: string;
   shareId?: string;
-  progress: number;  // Topics completed
+  progress: number;  
   topics: Topic[];
 }
 
@@ -63,7 +63,7 @@ export interface UserProfile {
 
 export interface Topic {
   id: string;
-  name: string;  // Slug: "my-topic"
+  name: string;  
   orderIndex: number;
   progress: 'not_started' | 'in_progress' | 'completed';
   pdfs: PDF[];
@@ -74,7 +74,7 @@ export interface Topic {
 export interface PDF {
   id: string;
   filename: string;
-  url: string;  // Mock or S3
+  url: string;  
   pages: number;
   sections?: any[];
   source_type?: 'pdf' | 'video';
@@ -82,7 +82,7 @@ export interface PDF {
 
 export interface Summary {
   id: string;
-  content: string;  // Markdown
+  content: string;  
   generatedAt: string;
 }
 
@@ -119,7 +119,7 @@ export interface Question {
 export interface Aid {
   id:string;
   type: 'mindmap' | 'flashcard';
-  content: any;  // JSON: { nodes: [...] } or { cards: [{front, back}] }
+  content: any;  
 }
 
 export interface Feedback {
@@ -130,13 +130,13 @@ export interface AidSummary {
   id: string;
   type: 'flashcard' | 'quiz' | 'mindmap';
   title: string;
-  count: number;  // e.g., 10 cards
-  href: string;  // e.g., "/revise/flashcards/:id"
-  preview?: string;  // Snippet
+  count: number;  
+  href: string;  
+  preview?: string;  
 }
 
 
-// Navigation data
+
 export const navigationData: NavSection[] = [
   {
     id: "main",
@@ -176,7 +176,7 @@ export const ModenavigationData: NavSection[] = [
   },
 ];
 
-// Prompt suggestions
+
 export const promptSuggestions: PromptSuggestion[] = [
   { id: "summarize", text: "Summarize this document" },
   { id: "explain", text: "Explain this concept" },
@@ -185,7 +185,7 @@ export const promptSuggestions: PromptSuggestion[] = [
   { id: "notes", text: "Take notes" },
 ];
 
-// Featured content cards
+
 export const featuredCards: ContentCard[] = [
   {
     id: "card-1",
@@ -244,7 +244,7 @@ export const featuredCards: ContentCard[] = [
   },
 ];
 
-// Recent study materials
+
 export const recentCards: ContentCard[] = [
   {
     id: "recent-1",
@@ -312,14 +312,14 @@ export const questions: Question[] = [
 ];
 
 
-export interface TeacherSession {
-  session_id: string;
+export interface CourseCohort {
+  course_cohort_id: string;
   teacher_id: string;
   college_id: string;
   title: string;
   description?: string;
-  session_code: string;
-  session_type: string;
+  course_cohort_code: string;
+  course_cohort_type: string;
   status: string;
   is_public: boolean;
   visibility?: string;
@@ -328,7 +328,7 @@ export interface TeacherSession {
 }
 
 
-// Helper for authorized fetches with auto-refresh
+
 async function authFetch(url: string, options: RequestInit = {}) {
   let token = localStorage.getItem('access_token');
   const headers = new Headers(options.headers || {});
@@ -340,7 +340,7 @@ async function authFetch(url: string, options: RequestInit = {}) {
   let response = await fetch(url, { ...options, headers });
 
   if (response.status === 401) {
-    // Try to refresh token
+    
     const refreshToken = localStorage.getItem('refresh_token');
     if (refreshToken) {
       try {
@@ -355,15 +355,15 @@ async function authFetch(url: string, options: RequestInit = {}) {
           localStorage.setItem('access_token', data.access_token);
           localStorage.setItem('refresh_token', data.refresh_token);
           
-          // Retry original request
+          
           headers.set('Authorization', `Bearer ${data.access_token}`);
           response = await fetch(url, { ...options, headers });
         } else {
-          // Refresh failed, clear tokens
+          
           localStorage.removeItem('access_token');
           localStorage.removeItem('refresh_token');
           localStorage.removeItem('user_details');
-          // Optional: redirect to login if not already there
+          
           if (window.location.pathname !== '/login') {
             window.location.href = '/login';
           }
@@ -377,7 +377,38 @@ async function authFetch(url: string, options: RequestInit = {}) {
   return response;
 }
 
-// Actual API functions
+
+export async function getRecommendations(userId: string): Promise<any[]> {
+  try {
+    const response = await authFetch(`/api/analytics/users/${userId}/recommendations`);
+    if (!response.ok) return [];
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching recommendations:', error);
+    return [];
+  }
+}
+
+export async function getUserStats(userId: string): Promise<{
+  streak: number;
+  studyTime: number;
+  modulesMastered: number;
+}> {
+  try {
+    const response = await authFetch(`/api/analytics/users/${userId}/stats`);
+    if (!response.ok) return { streak: 0, studyTime: 0, modulesMastered: 0 };
+    const data = await response.json();
+    return {
+      streak: data.current_streak_days || 0,
+      studyTime: Math.round((data.total_study_time_minutes || 0) / 60),
+      modulesMastered: data.topics_mastered_count || 0,
+    };
+  } catch (error) {
+    console.error('Error fetching user stats:', error);
+    return { streak: 0, studyTime: 0, modulesMastered: 0 };
+  }
+}
+
 export async function getUserCourses(): Promise<Course[]> {
   const userStr = localStorage.getItem('user_details');
   if (!userStr) return [];
@@ -385,60 +416,60 @@ export async function getUserCourses(): Promise<Course[]> {
   const userId = user.id;
 
   try {
-    // Fetch sessions created by the user (as teacher/owner)
-    const createdPromise = authFetch(`/api/sessions/teacher/${userId}/sessions`);
     
-    // Fetch sessions the user is enrolled in (as student)
+    const createdPromise = authFetch(`/api/sessions/teacher/${userId}/cohorts`);
+    
+    
     const enrolledPromise = authFetch(`/api/sessions/student/${userId}/enrollments`);
     
     const [createdRes, enrolledRes] = await Promise.all([createdPromise, enrolledPromise]);
     
-    let allSessions: TeacherSession[] = [];
+    let allCohorts: CourseCohort[] = [];
     
     if (createdRes.ok) {
       const created = await createdRes.json();
-      allSessions = [...allSessions, ...created];
+      allCohorts = [...allCohorts, ...created];
     }
     
     if (enrolledRes.ok) {
       const enrolled = await enrolledRes.json();
-      // Avoid duplicates if any
-      const createdIds = new Set(allSessions.map(s => s.session_id));
-      const filteredEnrolled = enrolled.filter((s: TeacherSession) => !createdIds.has(s.session_id));
-      allSessions = [...allSessions, ...filteredEnrolled];
+      
+      const createdIds = new Set(allCohorts.map(s => s.course_cohort_id));
+      const filteredEnrolled = enrolled.filter((s: CourseCohort) => !createdIds.has(s.course_cohort_id));
+      allCohorts = [...allCohorts, ...filteredEnrolled];
     }
 
-    // Map TeacherSession to Course interface
-    return allSessions.map(s => ({
-      id: s.session_id,
+    
+    return allCohorts.map(s => ({
+      id: s.course_cohort_id,
       name: s.title,
       description: s.description,
       visibility: (s.visibility || (s.is_public ? 'public' : 'private')) as Course['visibility'],
-      session_code: s.session_code,
-      progress: 0, // Should be calculated
-      topics: [] // Should be fetched per course
+      session_code: s.course_cohort_code,
+      progress: 0, 
+      topics: [] 
     }));
   } catch (error) {
-    console.error('Error fetching courses/sessions:', error);
+    console.error('Error fetching courses/cohorts:', error);
     return [];
   }
 }
 
-export async function getSessionParticipants(sessionId: string): Promise<Participant[]> {
-  const response = await authFetch(`/api/sessions/teacher/sessions/${sessionId}/participants`);
+export async function getCohortParticipants(cohortId: string): Promise<Participant[]> {
+  const response = await authFetch(`/api/sessions/course/cohorts/${cohortId}/participants`);
   if (!response.ok) return [];
   const data = await response.json();
   return data.participants || [];
 }
 
-export async function getSessionDocuments(sessionId: string): Promise<any[]> {
-  const response = await authFetch(`/api/sessions/teacher/sessions/${sessionId}/documents`);
+export async function getCohortDocuments(cohortId: string): Promise<any[]> {
+  const response = await authFetch(`/api/sessions/course/cohorts/${cohortId}/documents`);
   if (!response.ok) return [];
   return await response.json();
 }
 
-export async function getSessionTelemetrics(sessionId: string): Promise<any> {
-  const response = await authFetch(`/api/sessions/teacher/sessions/${sessionId}/telemetrics`);
+export async function getCohortTelemetrics(cohortId: string): Promise<any> {
+  const response = await authFetch(`/api/sessions/course/cohorts/${cohortId}/telemetrics`);
   if (!response.ok) return { students: [], average_completion: 0 };
   return await response.json();
 }
@@ -470,15 +501,15 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
     if (!userRes.ok) return null;
     const userData = await userRes.json();
 
-    const coursesRes = await authFetch(`/api/sessions/teacher/${userId}/sessions`);
+    const coursesRes = await authFetch(`/api/sessions/teacher/${userId}/cohorts`);
     const coursesData = coursesRes.ok ? await coursesRes.json() : [];
 
-    const mappedCourses: Course[] = coursesData.map((s: TeacherSession) => ({
-      id: s.session_id,
+    const mappedCourses: Course[] = coursesData.map((s: CourseCohort) => ({
+      id: s.course_cohort_id,
       name: s.title,
       description: s.description,
       visibility: (s.visibility || (s.is_public ? 'public' : 'private')) as Course['visibility'],
-      session_code: s.session_code,
+      session_code: s.course_cohort_code,
       progress: 0,
       topics: []
     }));
@@ -496,6 +527,26 @@ export async function getUserProfile(userId: string): Promise<UserProfile | null
   } catch (error) {
     console.error('Error fetching user profile:', error);
     return null;
+  }
+}
+
+export async function getDocumentQuestions(documentId: string): Promise<Question[]> {
+  try {
+    const response = await authFetch(`/api/questions/documents/${documentId}`);
+    if (!response.ok) return [];
+    const data = await response.json();
+    
+    
+    return data.map((q: any) => ({
+      id: q.question_id,
+      question: q.question_text,
+      options: q.options || [],
+      correctIndex: q.options ? q.options.indexOf(q.correct_answer) : -1,
+      explanation: q.explanation
+    }));
+  } catch (error) {
+    console.error('Error fetching document questions:', error);
+    return [];
   }
 }
 
@@ -554,25 +605,25 @@ export async function getCourseAids(courseId: string): Promise<AidSummary[]> {
   return await response.json();
 }
 
-export async function createTeacherSession(data: { title: string, description?: string, college_id: string, teacher_id: string, is_public?: boolean, session_type?: string }): Promise<TeacherSession> {
-  const response = await authFetch('/api/sessions/teacher/sessions', {
+export async function createCourseCohort(data: { title: string, description?: string, college_id: string, teacher_id: string, is_public?: boolean, course_cohort_type?: string }): Promise<CourseCohort> {
+  const response = await authFetch('/api/sessions/course/cohorts', {
     method: 'POST',
     body: JSON.stringify(data)
   });
-  if (!response.ok) throw new Error('Failed to create session');
+  if (!response.ok) throw new Error('Failed to create cohort');
   return await response.json();
 }
 
-export async function getTeacherSessions(teacherId: string): Promise<TeacherSession[]> {
-  const response = await authFetch(`/api/sessions/teacher/${teacherId}/sessions`);
-  if (!response.ok) throw new Error('Failed to fetch teacher sessions');
+export async function getCourseCohorts(teacherId: string): Promise<CourseCohort[]> {
+  const response = await authFetch(`/api/sessions/teacher/${teacherId}/cohorts`);
+  if (!response.ok) throw new Error('Failed to fetch teacher cohorts');
   return await response.json();
 }
 
-export async function enrollInSession(studentId: string, sessionCode: string): Promise<any> {
+export async function enrollInCohort(studentId: string, cohortCode: string): Promise<any> {
   const response = await authFetch('/api/sessions/enroll', {
     method: 'POST',
-    body: JSON.stringify({ student_id: studentId, session_code: sessionCode })
+    body: JSON.stringify({ student_id: studentId, course_cohort_code: cohortCode })
   });
   if (!response.ok) {
     const error = await response.json();
@@ -581,7 +632,7 @@ export async function enrollInSession(studentId: string, sessionCode: string): P
   return await response.json();
 }
 
-export async function getStudentEnrollments(studentId: string): Promise<TeacherSession[]> {
+export async function getStudentEnrollments(studentId: string): Promise<CourseCohort[]> {
   const response = await authFetch(`/api/sessions/student/${studentId}/enrollments`);
   if (!response.ok) throw new Error('Failed to fetch enrollments');
   return await response.json();

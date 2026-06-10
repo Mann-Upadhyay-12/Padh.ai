@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
-import { getTeacherSessions, getSessionParticipants, getSessionDocuments, getSessionTelemetrics, uploadDocument, type TeacherSession, type Participant } from "@/lib/data";
+import { getCourseCohorts, getCohortParticipants, getCohortDocuments, getCohortTelemetrics, uploadDocument, type CourseCohort, type Participant } from "@/lib/data";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
@@ -12,13 +12,13 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 
-export default function TeacherSessionDetailPage() {
+export default function CourseCohortDetailPage() {
   const { user } = useAuth();
-  const { sessionId } = useParams();
+  const { cohortId } = useParams();
   const { toast } = useToast();
   const [, navigate] = useLocation();
   
-  const [session, setSession] = useState<TeacherSession | null>(null);
+  const [session, setSession] = useState<CourseCohort | null>(null);
   const [participants, setParticipants] = useState<Participant[]>([]);
   const [documents, setDocuments] = useState<any[]>([]);
   const [telemetrics, setTelemetrics] = useState<any>({ 
@@ -34,18 +34,18 @@ export default function TeacherSessionDetailPage() {
 
   useEffect(() => {
     async function fetchData() {
-      if (!sessionId || !user) return;
+      if (!cohortId || !user) return;
       
       try {
-        const sessions = await getTeacherSessions(user.id);
-        const current = sessions.find(s => s.session_id === sessionId);
+        const sessions = await getCourseCohorts(user.id);
+        const current = sessions.find(s => s.course_cohort_id === cohortId);
         if (current) {
           setSession(current);
           
           const [parts, docs, metrics] = await Promise.all([
-            getSessionParticipants(sessionId),
-            getSessionDocuments(sessionId),
-            getSessionTelemetrics(sessionId)
+            getCohortParticipants(cohortId),
+            getCohortDocuments(cohortId),
+            getCohortTelemetrics(cohortId)
           ]);
           
           setParticipants(parts);
@@ -63,17 +63,17 @@ export default function TeacherSessionDetailPage() {
     }
     
     fetchData();
-  }, [sessionId, user]);
+  }, [cohortId, user]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !sessionId || !user) return;
+    if (!file || !cohortId || !user) return;
     
     setUploading(true);
     const formData = new FormData();
     formData.append("file", file);
     formData.append("user_id", user.id);
-    formData.append("session_id", sessionId);
+    formData.append("course_cohort_id", cohortId);
     formData.append("title", file.name);
     
     try {
@@ -81,7 +81,7 @@ export default function TeacherSessionDetailPage() {
       toast({ title: "Success", description: "Document uploaded and processing" });
       
       setTimeout(async () => {
-        const docs = await getSessionDocuments(sessionId);
+        const docs = await getCohortDocuments(cohortId);
         setDocuments(docs);
       }, 2000);
     } catch (error: any) {
@@ -127,12 +127,12 @@ export default function TeacherSessionDetailPage() {
             <Key className="w-6 h-6 text-primary" />
             <div>
               <div className="text-[10px] uppercase font-black tracking-widest text-muted-foreground">Course Code</div>
-              <div className="text-2xl font-mono font-bold">{session.session_code}</div>
+              <div className="text-2xl font-mono font-bold">{session.course_cohort_code}</div>
             </div>
           </div>
         </div>
 
-        {/* Engagement Alerts Banner */}
+        {}
         {telemetrics.engagement_alerts && telemetrics.engagement_alerts.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {telemetrics.engagement_alerts.map((alert: any, idx: number) => (
@@ -159,7 +159,7 @@ export default function TeacherSessionDetailPage() {
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-8">
             
-            {/* Mastery Heatmap Section */}
+            {}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
@@ -226,7 +226,7 @@ export default function TeacherSessionDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Documents Section */}
+            {}
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
@@ -301,7 +301,7 @@ export default function TeacherSessionDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Subjective Grading Preview */}
+            {}
             <Card>
               <CardHeader>
                 <div className="flex justify-between items-center">
@@ -397,7 +397,7 @@ export default function TeacherSessionDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Student List with Progress */}
+            {}
             <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-sm">Student Progress</CardTitle>
@@ -449,7 +449,7 @@ export default function TeacherSessionDetailPage() {
         </div>
       </div>
 
-      {/* Review Modal */}
+      {}
       <Dialog open={reviewDialogOpen} onOpenChange={setReviewDialogOpen}>
         {selectedSubmission && (
           <DialogContent className="max-w-2xl">

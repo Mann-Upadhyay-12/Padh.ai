@@ -36,9 +36,9 @@ const ChatInterface = forwardRef(({
   useImperativeHandle(ref, () => ({
     sendMessage: (text: string) => {
       setInputValue(text);
-      // We need to wait for state update or use current value
-      // But handleSendMessage uses inputValue.
-      // Better: refactor handleSendMessage to accept an optional text parameter.
+      
+      
+      
       triggerSendMessage(text);
     }
   }));

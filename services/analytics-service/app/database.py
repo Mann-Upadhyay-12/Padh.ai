@@ -5,7 +5,7 @@ from app.config import get_settings
 
 settings = get_settings()
 
-# Async engine for FastAPI endpoints
+                                    
 db_url = settings.DATABASE_URL
 if db_url.startswith("postgresql://"):
     db_url = db_url.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -24,7 +24,7 @@ AsyncSessionLocal = async_sessionmaker(
     expire_on_commit=False
 )
 
-# Sync engine for background workers
+                                    
 sync_db_url = settings.DATABASE_URL_SYNC
 if "+asyncpg" in sync_db_url:
     sync_db_url = sync_db_url.replace("+asyncpg", "")
@@ -39,7 +39,7 @@ sync_engine = create_engine(
 
 Base = declarative_base()
 
-# Dependency for FastAPI
+                        
 async def get_db():
     async with AsyncSessionLocal() as session:
         try:

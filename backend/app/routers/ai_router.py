@@ -47,8 +47,8 @@ services = {
 }
 
 @router.post("/generate-notes", response_model=NoteGenerationResponse)
-def map_generate_notes(request: NoteGenerationRequest):
-    return services["notes"].generate_notes(request)
+async def map_generate_notes(request: NoteGenerationRequest):
+    return await services["notes"].generate_notes(request)
 
 @router.post("/ingest-source")
 async def ingest_source(file: UploadFile = File(...)):
@@ -64,8 +64,8 @@ def map_evaluate_answer(request: EvaluateAnswerRequest):
     return services["evaluator"].evaluate(request)
 
 @router.post("/chat", response_model=TutorChatResponse)
-def map_chat(request: TutorChatRequest):
-    return services["rag"].chat(request)
+async def map_chat(request: TutorChatRequest):
+    return await services["rag"].chat(request)
 
 @router.post("/library-search", response_model=LibrarySearchResponse)
 def map_library_search(request: LibrarySearchRequest):
@@ -76,8 +76,8 @@ def map_video_chapters(request: VideoChapterRequest):
     return services["video"].generate_chapters(request)
 
 @router.post("/attention-check", response_model=AttentionCheckResponse)
-def map_attention_check(request: AttentionCheckRequest):
-    return services["attention"].generate_check(request)
+async def map_attention_check(request: AttentionCheckRequest):
+    return await services["attention"].generate_check(request)
 
 @router.post("/recommendation", response_model=WhatNextResponse)
 def map_recommendation(request: WhatNextRequest):

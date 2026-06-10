@@ -20,7 +20,7 @@ const DIFFICULTIES = [
   { value: "hard", label: "Hard" },
 ] as const;
 
-// ─── Quiz Session ─────────────────────────────────────────────────────────
+
 function QuizSession({ quiz, onClose }: { quiz: StoredArtifact; onClose: () => void }) {
   const questions: QuizQuestion[] = quiz.data?.cards || quiz.data || [];
   const [idx, setIdx] = useState(0);
@@ -76,7 +76,7 @@ function QuizSession({ quiz, onClose }: { quiz: StoredArtifact; onClose: () => v
             <p className="text-[10px] uppercase font-bold text-muted-foreground mt-0.5">Avg Time</p>
           </div>
         </div>
-        {/* Breakdown */}
+        {}
         <div className="w-full space-y-2">
           <p className="overline mb-3 text-center">Question Breakdown</p>
           {questions.map((q, i) => (
@@ -111,12 +111,12 @@ function QuizSession({ quiz, onClose }: { quiz: StoredArtifact; onClose: () => v
 
       <AnimatePresence mode="wait">
         <motion.div key={idx} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -16 }} className="space-y-4">
-          {/* Question bubble */}
+          {}
           <div className="p-6 rounded-xl border border-border bg-muted">
             <p className="overline mb-3 text-primary">Question {idx + 1}</p>
             <p className="text-lg font-bold leading-snug">{current.question}</p>
           </div>
-          {/* MCQ options */}
+          {}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {options.map((opt, i) => {
               const isCorrect = opt === current.answer;
@@ -162,7 +162,7 @@ function QuizSession({ quiz, onClose }: { quiz: StoredArtifact; onClose: () => v
   );
 }
 
-// ─── Gallery Card ─────────────────────────────────────────────────────────
+
 function QuizCard({ quiz, onStart, onDelete }: { quiz: StoredArtifact; onStart: () => void; onDelete: () => void }) {
   const count = quiz.data?.cards?.length ?? quiz.data?.length ?? 0;
   const date = new Date(quiz.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
@@ -190,7 +190,7 @@ function QuizCard({ quiz, onStart, onDelete }: { quiz: StoredArtifact; onStart: 
   );
 }
 
-// ─── Main Page ────────────────────────────────────────────────────────────
+
 export default function Quiz({ params }: { params?: { courseId?: string } }) {
   const courseId = params?.courseId;
   const [, navigate] = useLocation();
@@ -236,7 +236,7 @@ export default function Quiz({ params }: { params?: { courseId?: string } }) {
     <div className="w-full pb-10">
       <div className="max-w-5xl mx-auto px-8 py-10">
 
-        {/* Header */}
+        {}
         <div className="flex items-start justify-between mb-10">
           <div>
             {courseName && (
@@ -257,7 +257,7 @@ export default function Quiz({ params }: { params?: { courseId?: string } }) {
           </div>
         </div>
 
-        {/* Generator Panel */}
+        {}
         <div className="mb-10 p-6 rounded-xl border border-border bg-card shadow-none">
           <h2 className="heading-3 mb-1">Create New Quiz</h2>
           <p className="text-sm text-muted-foreground mb-5">Generate multiple-choice questions on any topic with adaptive difficulty.</p>
@@ -269,7 +269,7 @@ export default function Quiz({ params }: { params?: { courseId?: string } }) {
               className="h-12 rounded-lg text-sm border-border bg-background"
             />
             <div className="flex flex-wrap gap-4 items-center">
-              {/* Count */}
+              {}
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Questions:</span>
                 <div className="flex items-center gap-1 p-1 rounded-lg bg-muted border border-border">
@@ -282,7 +282,7 @@ export default function Quiz({ params }: { params?: { courseId?: string } }) {
                   ))}
                 </div>
               </div>
-              {/* Difficulty */}
+              {}
               <div className="flex items-center gap-2">
                 <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Difficulty:</span>
                 <div className="flex gap-1.5 p-1 rounded-lg bg-muted border border-border">
@@ -312,7 +312,7 @@ export default function Quiz({ params }: { params?: { courseId?: string } }) {
           </div>
         </div>
 
-        {/* Gallery */}
+        {}
         <div>
           <div className="flex items-center justify-between mb-5">
             <h2 className="heading-3">Saved Quizzes</h2>

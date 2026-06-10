@@ -17,7 +17,7 @@ class EventConsumer:
     async def connect(self):
         self.connection = await aio_pika.connect_robust(settings.RABBITMQ_URL)
         self.channel = await self.connection.channel()
-        # Set QoS to prefetch 10 messages at a time
+                                                   
         await self.channel.set_qos(prefetch_count=10)
         
         self.queue = await self.channel.declare_queue("email.send", durable=True)
@@ -42,8 +42,8 @@ class EventConsumer:
                 )
             except Exception as e:
                 logger.error(f"Error processing message: {e}")
-                # Depending on error type, we might want to re-queue
-                # message.reject(requeue=True)
+                                                                    
+                                              
 
     async def start_consuming(self):
         if not self.queue:
@@ -51,7 +51,7 @@ class EventConsumer:
         
         logger.info("Starting consuming messages...")
         await self.queue.consume(self.on_message)
-        # Keep it running
+                         
         while not self._closing:
             await asyncio.sleep(1)
 

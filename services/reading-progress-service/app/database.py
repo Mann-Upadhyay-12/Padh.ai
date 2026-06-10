@@ -6,10 +6,10 @@ from prisma import Prisma
 
 settings = get_settings()
 
-# Prisma client
+               
 db = Prisma()
 
-# Async PostgreSQL engine
+                         
 database_url = settings.DATABASE_URL
 if database_url.startswith("postgresql://"):
     database_url = database_url.replace("postgresql://", "postgresql+asyncpg://", 1)
@@ -30,7 +30,7 @@ AsyncSessionLocal = async_sessionmaker(
 
 Base = declarative_base()
 
-# Redis client for caching
+                          
 redis_client = None
 
 async def get_redis():
@@ -43,7 +43,7 @@ async def get_redis():
         )
     return redis_client
 
-# Dependency for FastAPI
+                        
 async def get_db():
     if not db.is_connected():
         await db.connect()
