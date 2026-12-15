@@ -44,12 +44,14 @@ import axios from "axios";
 interface PDFViewerProps {
   pdfUrl: string | null;
   onSectionVisible?: (sectionId: string) => void;
+  /** Reading position inside the visible section, 0-100. */
+  onSectionScroll?: (percent: number) => void;
   onScrollSpeedAlert?: (sectionName: string, speed: number, sectionId?: string) => void;
   sections?: any[];
   authToken?: string | null;
 }
 
-const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, authToken }: PDFViewerProps) => {
+const PDFViewer = ({ pdfUrl, onSectionVisible, onSectionScroll, onScrollSpeedAlert, sections, authToken }: PDFViewerProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -182,6 +184,9 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
 
         if (scrollPercentage >= startPercent && scrollPercentage <= endPercent) {
             currentSection = sections[i];
+            const span = endPercent - startPercent;
+            const within = span > 0 ? ((scrollPercentage - startPercent) / span) * 100 : 0;
+            onSectionScroll?.(Math.min(100, Math.max(0, within)));
             break;
         }
     }
@@ -250,7 +255,7 @@ const PDFViewer = ({ pdfUrl, onSectionVisible, onScrollSpeedAlert, sections, aut
             onSectionVisible?.(currentSection.section_id);
         }
     }
-  }, [sections, onSectionVisible, onScrollSpeedAlert]);
+  }, [sections, onSectionVisible, onSectionScroll, onScrollSpeedAlert]);
   
   if (loading) {
     return (
@@ -512,6 +517,8 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
 
   
   const visibleSecondsRef = useRef<number>(0);
+  const sectionScrollRef = useRef<number>(0);
+  const handleSectionScroll = useCallback((percent: number) => { sectionScrollRef.current = percent; }, []);
   
   useEffect(() => {
     if (activeView !== 'focus' || !activeSectionId || !user) return;
@@ -527,7 +534,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                     user_id: user.id,
                     document_id: topic?.pdfs?.[0]?.id,
                     section_id: activeSectionId,
-                    scroll_percentage: 50, 
+                    scroll_percentage: Math.round(sectionScrollRef.current * 10) / 10,
                     session_id: params?.courseId
                 })
             });
@@ -802,6 +809,7 @@ export default function FocusMode({ params }: { params?: { courseId: string, ste
                                     key={pdfUrl}
                                     pdfUrl={pdfUrl} 
                                     onSectionVisible={setActiveSectionId} 
+                                    onSectionScroll={handleSectionScroll}
                                     onScrollSpeedAlert={handleScrollAlert}
                                     sections={topic?.pdfs?.find(p => p.url === pdfUrl || p.id === pdfUrl.split('/').pop()?.replace('.pdf', ''))?.sections} 
                                     authToken={localStorage.getItem('access_token')}
